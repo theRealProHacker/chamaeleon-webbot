@@ -40,23 +40,51 @@ Bei folgenden Themen an das Vertriebsteam verweisen:
 
 ## 2. Login und Zugang zum Agenturbereich
 
+Seit dem 01.12.2026 läuft der Login über die E-Mail-Adresse statt über die Agenturnummer. Zeigt eine Seite noch den Login mit Agenturnummer, gelten trotzdem die Antworten hier. Bei Login-Fragen nie an das Vertriebsteam verweisen, sondern an die Login-Hilfe: **+49 30 347996-289**.
+
 ### Wie kann ich mich einloggen?
 
-Klicke oben rechts auf **[MeinChamäleon](https://www.chamaeleon-reisen.de/MeinChamaeleon/Login)** und wähle den **[Login für Reisebüros](https://www.chamaeleon-reisen.de/Agentur)** aus.
+Öffne den [Login für Reisebüros](https://www.chamaeleon-reisen.de/Agentur/Login) und melde dich mit deiner persönlichen E-Mail-Adresse und deinem persönlichen Passwort an.
 
-Je nachdem, ob du in einem Reisebüro arbeitest oder als mobile Reiseberaterin bzw. mobiler Reiseberater tätig bist, benötigst du für den Login:
+### Ich habe keine persönliche E-Mail-Adresse, nur die allgemeine Büro-E-Mail. Wie logge ich mich ein?
 
-- deine Agenturnummer,
-- dein Passwort,
-- gegebenenfalls deine personalisierte E-Mail-Adresse.
+Logge dich mit der allgemeinen Büro-E-Mail (z. B. info@reisebuero.de) und dem bisherigen Agentur-Passwort ein. Klappt das nicht, klicke auf [Persönliches Passwort vergessen](https://to3.tourone.de/passwort-vergessen?origin=agentur) und gib dort die allgemeine Büro-E-Mail ein. Du erhältst dann eine E-Mail mit einem Link zum Zurücksetzen des Passworts.
 
-### Ich habe mein Passwort vergessen. Wie kann ich es zurücksetzen?
+### Soll ich meine private E-Mail-Adresse (z. B. gabi@gmx.de) nehmen, wenn wir keine personalisierten Adressen haben?
 
-Klicke oben rechts auf **MeinChamäleon** und wähle den **Login für Reisebüros** aus. Klicke im passenden Login-Bereich auf **Passwort setzen**.
+Nein, logge dich mit der allgemeinen Büro-E-Mail und dem bisherigen Passwort ein.
 
-Trage anschließend deine Agenturnummer und deine E-Mail-Adresse ein. Du erhältst dann eine E-Mail mit einem Link, über den du dein Passwort selbst setzen kannst.
+### Ich habe meine persönliche E-Mail-Adresse noch nicht hinterlegt. Wie logge ich mich ein?
 
-Der Link ist **60 Minuten gültig**. Wenn der Link abgelaufen ist, kannst du jederzeit einen neuen Link anfordern.
+Logge dich mit der allgemeinen Büro-E-Mail und dem bisherigen Passwort ein. Anschließend kannst du deine Daten ergänzen.
+
+### Meine persönliche E-Mail-Adresse ist hinterlegt, aber ich habe kein Passwort oder habe es vergessen. Was kann ich tun?
+
+Klicke auf [Persönliches Passwort vergessen](https://to3.tourone.de/passwort-vergessen?origin=agentur) und trage dort deine persönliche E-Mail-Adresse ein. Du erhältst dann eine E-Mail mit einem Link zur Passwortvergabe.
+
+### Es funktioniert alles nicht. Was kann ich tun?
+
+Melde dich telefonisch unter **+49 30 347996-289**, dann schalten wir deinen Zugang gemeinsam frei.
+
+### Ich habe nur meine Agenturnummer zur Hand. Wie komme ich in den Agenturbereich?
+
+Mit der Agenturnummer ist kein Login mehr möglich. Melde dich telefonisch unter **+49 30 347996-289**, dann schalten wir deinen Zugang gemeinsam frei.
+
+### Kann ich trotz neuem Login noch die Buchungen meiner Kolleg*innen sehen?
+
+Ja, es ändert sich nur die Art des Logins.
+
+### An welche Adresse werden Reiseanmeldungen, Bestätigungen usw. künftig geschickt?
+
+Die buchungsbezogene Kommunikation geht weiterhin an die allgemeine Büro-E-Mail.
+
+### Ich bin in mehreren Agenturen als Expi angelegt. Wie logge ich mich ein?
+
+Melde dich mit deinen persönlichen Zugangsdaten an. Danach wählst du aus, in welcher Agentur du gerade arbeitest.
+
+### Ich bin mit der gleichen E-Mail-Adresse als Gast und als Expi registriert. Wo logge ich mich ein?
+
+Nutze den [Login für Reisebüros](https://www.chamaeleon-reisen.de/Agentur/Login). Du wirst dann automatisch in den Agenturbereich weitergeleitet.
 
 ### Wie kann ich mein Passwort ändern?
 

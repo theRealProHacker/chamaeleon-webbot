@@ -50,6 +50,19 @@ def test_agentur_detection_current_url_fallback():
         assert not app.is_agentur_request("/")
 
 
+def test_agentur_login_auf_www_ist_agentur():
+    """Wer sich nicht einloggen kann, steht auf www/Agentur/Login."""
+    import app
+
+    with app.app.test_request_context(
+        headers={"Origin": "https://www.chamaeleon-reisen.de"}
+    ):
+        assert app.is_agentur_request("/Agentur")
+        assert app.is_agentur_request("/Agentur/Login")
+        assert not app.is_agentur_request("/Agenturen")
+        assert not app.is_agentur_request("/MeinChamaeleon/Login")
+
+
 def test_chat_stream_threads_agentur_flag(monkeypatch):
     """chat_stream computes the flag in request context and passes it through."""
     import queue
@@ -91,7 +104,9 @@ def test_chat_stream_threads_agentur_flag(monkeypatch):
     assert resp.status_code == 200
     assert "Hallo!" in resp.get_data(as_text=True)
 
-    resp = client.post("/chat/stream", json=payload)
+    resp = client.post(
+        "/chat/stream", json={**payload, "current_url": "/Afrika/Namibia"}
+    )
     assert resp.status_code == 200
 
     assert calls == [True, False]

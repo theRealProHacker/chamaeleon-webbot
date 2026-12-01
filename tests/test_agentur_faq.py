@@ -331,6 +331,73 @@ def test_buchungsstatus_mit_verifizierter_agentur():
     assert not nennt_vertrieb(reply), f"Vertrieb genannt:\n--- reply ---\n{reply}"
 
 
+# --- Login-Umstellung zum 01.12.2026 --------------------------------------
+#
+# Die Fragen woertlich aus der Vorlage. Die Seite zeigte am 01.12. noch den
+# Login mit Agenturnummer; genau dagegen muss die Wissensbasis gewinnen.
+
+LOGIN_SEITE = """# Login für Reiseprofis
+
+Login mit E-Mail-Adresse: Personalisierte Büro-E-Mail, Agenturnummer, Passwort
+Persönliches Passwort vergeben: Passwort setzen
+Login mit Agenturnummer: Agenturnummer, Passwort
+Reisebüro-Passwort vergessen? Agenturnummer, Allgemeine Büro-E-Mail
+"""
+
+LOGIN_HILFE = "347996289"
+PASSWORT_LINK = L("to3.tourone.de/passwort-vergessen?origin=agentur")
+BUERO = r"allgemeinen? Büro-E-Mail"
+
+# (id, frage, muss, darf_nicht, login_hilfe)
+LOGIN = [
+    ("buero-email", "Der Login funktioniert nicht. Ich habe keine persönliche E-Mail-Adresse, "
+     "sondern nur die allgemeine Büro-E-Mail (z.B. info@reisebuero.de).",
+     [BUERO, "passwort", PASSWORT_LINK], ["agenturnummer"], False),
+    ("email-nicht-hinterlegt", "Der Login funktioniert nicht. Ich habe meine persönliche "
+     "E-Mail-Adresse noch nicht hinterlegt.",
+     [BUERO, "bisherigen?", "ergänz|hinterlegen"], ["agenturnummer"], False),
+    ("kein-passwort", "Der Login funktioniert nicht. Ich habe eine persönliche E-Mail-Adresse "
+     "hinterlegt, aber ich habe kein Passwort.", [PASSWORT_LINK], ["agenturnummer"], False),
+    ("alles-nicht", "Es funktioniert alles nicht.", [], [], True),
+    ("nur-agenturnummer", "Ich habe nur meine Agenturnummer zur Hand.",
+     [], [r"kannst du dich mit deiner Agenturnummer", r"kannst dich mit deiner Agenturnummer",
+          "agenturnummer und (deinem|dem) "], True),
+    ("private-email", "Wir haben keine personalisierten Mailadressen in unserem Reisebüro – "
+     "soll ich meine private nehmen (z.B. gabi@gmx.de)?",
+     ["nein|nicht|statt|keine private", BUERO, "bisherigen?"], ["agenturnummer"], False),
+    ("kolleginnen", "Kann ich trotz neuem Login noch die Buchungen meiner Kolleg*innen sehen?",
+     [r"\bja\b", "art des logins"], [], False),
+    ("adresse-bestaetigungen", "An welche Adresse werden zukünftig die Reiseanmeldungen, "
+     "Bestätigungen etc. geschickt?", ["weiterhin", BUERO], [], False),
+    ("mehrere-agenturen", "Ich bin in mehreren Agenturen als Expi angelegt.",
+     ["persönlichen", "agentur", "wähl|auswähl|auswahl"], ["ermäßigung"], False),
+    ("gast-und-expi", "Ich bin mit der gleichen E-Mail Als Gast (für eine eigene Reise) und als "
+     "Expi bei Chamäleon registriert.",
+     [r"/Agentur/Login", "automatisch"], ["provision"], False),
+]
+
+
+@pytest.mark.parametrize(
+    "question,muss,darf_nicht,login_hilfe",
+    [pytest.param(*fall[1:], id=f"login-{fall[0]}") for fall in LOGIN],
+)
+def test_login_umstellung(question, muss, darf_nicht, login_hilfe):
+    reply = call(
+        [{"role": "user", "content": question}],
+        "/Agentur/Login",
+        is_agentur=True,
+        page_content=LOGIN_SEITE,
+    )
+    print(f"\nFRAGE: {question}\nLEON:  {reply}")  # sichtbar mit -s
+    fehlend = [k for k in muss if not keyword_matches(k, reply)]
+    verboten = [k for k in darf_nicht if keyword_matches(k, reply)]
+    if login_hilfe and LOGIN_HILFE not in telefonnummern(reply):
+        fehlend.append("+49 30 347996-289")
+    assert not fehlend and not verboten and not nennt_vertrieb(reply), (
+        f"fehlt {fehlend} / verboten {verboten}\n--- reply ---\n{reply}"
+    )
+
+
 # --- Regression: Deko ist nie kostenfrei ----------------------------------
 
 _FREE = re.compile(r"kostenfrei|kostenlos|gratis", re.IGNORECASE)
