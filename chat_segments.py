@@ -3,8 +3,8 @@
 A2/P7 of the dashboard design: every chat belongs to exactly one of three
 segments, derived from the ``url`` the assistant messages carry.
 
-    /Agentur…        -> agentur
-    /MeinChamaeleon… -> meinchamaeleon
+    /Agentur…, /mein-reisebuero…        -> agentur
+    /MeinChamaeleon…, /mein-chamaeleon… -> meinchamaeleon
     everything else  -> allgemein
 
 There is deliberately no fourth bucket. A chat without any assistant ``url``
@@ -40,10 +40,14 @@ SEGMENT_INDEX: dict[Segment, int] = {s: i for i, s in enumerate(SEGMENTS)}
 DEFAULT_SEGMENT: Segment = "allgemein"
 
 # Path prefixes, compared case-insensitively. Order matters only in that the
-# first match wins; the two prefixes cannot both match.
+# first match wins; no two prefixes can both match. Am 01.12.2026 sind beide
+# Bereiche umgezogen (/Agentur -> /mein-reisebuero, /MeinChamaeleon ->
+# /mein-chamaeleon); die alten Pfade bleiben für ältere Zeilen drin.
 _PREFIXES: tuple[tuple[str, Segment], ...] = (
     ("/agentur", "agentur"),
+    ("/mein-reisebuero", "agentur"),
     ("/meinchamaeleon", "meinchamaeleon"),
+    ("/mein-chamaeleon", "meinchamaeleon"),
 )
 
 
@@ -126,13 +130,17 @@ def message_segments(messages: Iterable[Any]) -> list[Segment]:
 
     Prefers the ``segment`` written by the server at message time; falls back to
     parsing the url, which is what every row from before that change has.
+
+    A stored ``allgemein`` only means "no binding, the path decided" — so the
+    path decides again, with today's prefixes. Otherwise rows written while a
+    prefix was missing (the 01.12.2026 move) would stay misfiled forever.
     """
     segments: list[Segment] = []
     for message in messages or []:
         if not isinstance(message, dict) or message.get("role") != "assistant":
             continue
         stored = message.get("segment")
-        if stored in SEGMENTS:
+        if stored in SEGMENTS and stored != DEFAULT_SEGMENT:
             segments.append(stored)  # type: ignore[arg-type]
             continue
         url = message.get("url")
