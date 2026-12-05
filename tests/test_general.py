@@ -61,6 +61,9 @@ def test_agentur_login_auf_www_ist_agentur():
         assert app.is_agentur_request("/Agentur/Login")
         assert not app.is_agentur_request("/Agenturen")
         assert not app.is_agentur_request("/MeinChamaeleon/Login")
+        assert app.is_agentur_request("/mein-reisebuero/login")
+        assert app.is_agentur_request("/mein-reisebuero")
+        assert not app.is_agentur_request("/mein-chamaeleon/login")
 
 
 def test_chat_stream_threads_agentur_flag(monkeypatch):
@@ -363,3 +366,12 @@ def test_kunden_und_agentur_modus_schliessen_sich_aus(monkeypatch):
     agentur_auth.unbind("beide-sid")
 
     assert gesehen == [("", "12345"), ("999999", "")]
+
+
+def test_vrrvorgang_aus_neuem_buchungspfad():
+    """Seit 01.12.2026 steht die Nummer im Pfad statt in ?VRRVORGANG=."""
+    import agent_base
+
+    assert agent_base._vrrvorgang_from_url("/mein-chamaeleon/buchung/218301") == "218301"
+    assert agent_base._vrrvorgang_from_url("/MeinChamaeleon/Reise?VRRVORGANG=199095") == "199095"
+    assert agent_base._vrrvorgang_from_url("/mein-chamaeleon") == ""

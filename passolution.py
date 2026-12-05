@@ -272,7 +272,7 @@ def _seitenpfad(endpoint: str) -> str:
     """
     pfad = urlparse(endpoint or "").path if "://" in (endpoint or "") else (endpoint or "").split("?")[0]
     teile = [t for t in pfad.split("/") if t]
-    if len(teile) < 3 or teile[0].lower() == "meinchamaeleon":
+    if len(teile) < 3 or teile[0].lower() in ("meinchamaeleon", "mein-chamaeleon"):
         return ""
     return "/" + "/".join(teile)
 
@@ -367,7 +367,7 @@ def _fallback_kunde(reise_vorgang: str, tripurl: str) -> str:
     teile.append(
         "Die Einreisebestimmungen zum Zeitpunkt der Reiseanmeldung (mit Stand-Datum) "
         "liegen in deinen Reiseunterlagen: https://www.chamaeleon-reisen.de/"
-        f"MeinChamaeleon/Reise?VRRVORGANG={reise_vorgang}#unterlagen "
+        f"mein-chamaeleon/buchung/{reise_vorgang}#unterlagen "
         '(reiseinfo_tool, abschnitt "dokument:einreisebestimmungen").'
     )
     return "\n".join(teile)

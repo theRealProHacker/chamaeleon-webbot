@@ -271,7 +271,7 @@ def test_kunde_fremde_buchung_wird_nicht_aufgeloest(api, kunde, monkeypatch):
 def test_kunde_fallback_mit_tripurl_und_unterlagen(api, kunde):
     api(_antwort(200, _body("travel_details_synthetisch.json")), _antwort(503))
     text = _kunden_antwort()
-    assert TRIPURL in text and f"VRRVORGANG={BN}#unterlagen" in text
+    assert TRIPURL in text and f"mein-chamaeleon/buchung/{BN}#unterlagen" in text
     assert "visum.de" not in text
 
 

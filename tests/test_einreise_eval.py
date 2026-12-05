@@ -54,7 +54,7 @@ PETRA = "/Asien/Jordanien/Petra"
 NOFRETETE = "/Afrika/Aegypten/Nofretete"
 KUNDEN_ID = "TEST_KUNDE_EINREISE"
 BN = "9900002"
-KUNDEN_ENDPOINT = f"https://www.chamaeleon-reisen.de/MeinChamaeleon/Reise?VRRVORGANG={BN}"
+KUNDEN_ENDPOINT = f"https://www.chamaeleon-reisen.de/mein-chamaeleon/buchung/{BN}"
 TRIPURL = "https://travel-details.eu/de?tid=TEST-TEST-0001"
 # Erfundene Reiseunterlagen einer Petra-Buchung als Text (kein echter Kunde).
 REISEUNTERLAGEN_JOPET = {"id": "15", "name": "Reiseunterlagen.pdf", "link": _HOST + "reiseunterlagen_jopet.txt"}

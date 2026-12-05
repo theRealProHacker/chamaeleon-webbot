@@ -44,11 +44,11 @@ Seit dem 01.12.2026 läuft der Login über die E-Mail-Adresse statt über die Ag
 
 ### Wie kann ich mich einloggen?
 
-Öffne den [Login für Reisebüros](https://www.chamaeleon-reisen.de/Agentur/Login) und melde dich mit deiner persönlichen E-Mail-Adresse und deinem persönlichen Passwort an.
+Öffne den [Login für Reisebüros](https://www.chamaeleon-reisen.de/mein-reisebuero/login) und melde dich mit deiner persönlichen E-Mail-Adresse und deinem persönlichen Passwort an.
 
 ### Ich habe keine persönliche E-Mail-Adresse, nur die allgemeine Büro-E-Mail. Wie logge ich mich ein?
 
-Logge dich mit der allgemeinen Büro-E-Mail (z. B. info@reisebuero.de) und dem bisherigen Agentur-Passwort ein. Klappt das nicht, klicke auf [Persönliches Passwort vergessen](https://to3.tourone.de/passwort-vergessen?origin=agentur) und gib dort die allgemeine Büro-E-Mail ein. Du erhältst dann eine E-Mail mit einem Link zum Zurücksetzen des Passworts.
+Logge dich mit der allgemeinen Büro-E-Mail (z. B. info@reisebuero.de) und dem bisherigen Agentur-Passwort ein. Klappt das nicht, klicke auf [Persönliches Passwort vergessen](https://www.chamaeleon-reisen.de/passwort-vergessen?origin=agentur) und gib dort die allgemeine Büro-E-Mail ein. Du erhältst dann eine E-Mail mit einem Link zum Zurücksetzen des Passworts.
 
 ### Soll ich meine private E-Mail-Adresse (z. B. gabi@gmx.de) nehmen, wenn wir keine personalisierten Adressen haben?
 
@@ -60,7 +60,7 @@ Logge dich mit der allgemeinen Büro-E-Mail und dem bisherigen Passwort ein. Ans
 
 ### Meine persönliche E-Mail-Adresse ist hinterlegt, aber ich habe kein Passwort oder habe es vergessen. Was kann ich tun?
 
-Klicke auf [Persönliches Passwort vergessen](https://to3.tourone.de/passwort-vergessen?origin=agentur) und trage dort deine persönliche E-Mail-Adresse ein. Du erhältst dann eine E-Mail mit einem Link zur Passwortvergabe.
+Klicke auf [Persönliches Passwort vergessen](https://www.chamaeleon-reisen.de/passwort-vergessen?origin=agentur) und trage dort deine persönliche E-Mail-Adresse ein. Du erhältst dann eine E-Mail mit einem Link zur Passwortvergabe.
 
 ### Es funktioniert alles nicht. Was kann ich tun?
 
@@ -84,7 +84,7 @@ Melde dich mit deinen persönlichen Zugangsdaten an. Danach wählst du aus, in w
 
 ### Ich bin mit der gleichen E-Mail-Adresse als Gast und als Expi registriert. Wo logge ich mich ein?
 
-Nutze den [Login für Reisebüros](https://www.chamaeleon-reisen.de/Agentur/Login). Du wirst dann automatisch in den Agenturbereich weitergeleitet.
+Nutze den [Login für Reisebüros](https://www.chamaeleon-reisen.de/mein-reisebuero/login). Du wirst dann automatisch in den Agenturbereich weitergeleitet.
 
 ### Wie kann ich mein Passwort ändern?
 
@@ -102,15 +102,15 @@ Bei individuellen Fragen zur Provision wende dich bitte an das Vertriebsteam.
 
 ### Wo finde ich meine Provisionsabrechnung?
 
-Deine Provisionsabrechnungen werden im Agenturbereich hochgeladen. Du findest sie unter [**Buchungen & Dokumente**](https://agt.chamaeleon-reisen.de/Agentur/Buchungen) und kannst sie dort herunterladen.
+Deine Provisionsabrechnungen werden im Agenturbereich hochgeladen. Du findest sie unter [**Buchungen & Dokumente**](https://www.chamaeleon-reisen.de/mein-reisebuero/login?target=/mein-reisebuero%23buchungen) und kannst sie dort herunterladen.
 
 ### Wo kann ich meinen aktuellen Umsatz einsehen?
 
-Deine Umsätze findest du im Agenturbereich unter [**Buchungen & Dokumente**](https://agt.chamaeleon-reisen.de/Agentur/Buchungen).
+Deine Umsätze findest du im Agenturbereich unter [**Buchungen & Dokumente**](https://www.chamaeleon-reisen.de/mein-reisebuero/login?target=/mein-reisebuero%23buchungen).
 
 ### Muss ich meine Provision zurückzahlen, wenn eine Reise abgesagt wird?
 
-Wenn deine Gäste laut [AGB](https://agt.chamaeleon-reisen.de/AGB) stornieren, behältst du die Provision in voller Höhe.
+Wenn deine Gäste laut [AGB](https://www.chamaeleon-reisen.de/AGB) stornieren, behältst du die Provision in voller Höhe.
 
 Ausgenommen sind Stornierungen aufgrund höherer Gewalt oder unvermeidbarer, außergewöhnlicher Ereignisse. Dazu können zum Beispiel Naturgewalten, innere oder politische Unruhen, Pandemien oder Reisewarnungen des Auswärtigen Amtes gehören.
 
@@ -139,7 +139,7 @@ Schaufensterangebote kannst du im Agenturbereich herunterladen. Das geht entwede
 
 ### Wo finde ich Deko für mein Schaufenster?
 
-Deko für dein Schaufenster findest du im Agenturbereich unter [Verkaufsunterstützung](https://agt.chamaeleon-reisen.de/Agentur/Verkaufsunterstuetzung). Dort findest du zum Beispiel:
+Deko für dein Schaufenster findest du im Agenturbereich unter [Verkaufsunterstützung](https://www.chamaeleon-reisen.de/Agentur/Verkaufsunterstuetzung). Dort findest du zum Beispiel:
 
 - Jubiläumspaket mit Stickern, Deckenhängern und Herzaufsteller im XL-Format,
 - Stoffbanner,
@@ -157,7 +157,7 @@ E-Mail: agentur@chamaeleon-reisen.de
 
 Stoffbanner und Leuchtdisplays (Lightbox) sind **kostenpflichtig** – sie sind **nicht** kostenfrei. Sage niemals, dass sie kostenfrei seien.
 
-Verweise bei Fragen nach dem Preis auf die Seite [Verkaufsunterstützung](https://agt.chamaeleon-reisen.de/Agentur/Verkaufsunterstuetzung): Dort stehen alle aktuellen Informationen inklusive der Preise.
+Verweise bei Fragen nach dem Preis auf die Seite [Verkaufsunterstützung](https://www.chamaeleon-reisen.de/Agentur/Verkaufsunterstuetzung): Dort stehen alle aktuellen Informationen inklusive der Preise.
 
 ### Wo kann ich Kataloge bestellen?
 
@@ -197,13 +197,13 @@ Telefon: +49 30 347 996 290
 
 ### Wo finde ich Vorlagen für Social Media?
 
-Im Agenturbereich findest du unter [Downloads](https://agt.chamaeleon-reisen.de/Agentur/Downloads) Social-Media-Vorlagen, die du verwenden kannst.
+Im Agenturbereich findest du unter [Downloads](https://www.chamaeleon-reisen.de/Agentur/Downloads) Social-Media-Vorlagen, die du verwenden kannst.
 
 Wenn du Chamäleon in deinem Beitrag markieren möchtest, nutze gerne den Hashtag **#DieReiseMeinesLebens** und verlinke Chamäleon auf [Instagram](https://www.instagram.com/chamaeleon.reisen/) und [Facebook](https://www.facebook.com/Chamaeleon.Reisen/).
 
 ### Wo finde ich das Chamäleon-Logo?
 
-Das Chamäleon-Logo findest du im Agenturbereich unter [Downloads](https://agt.chamaeleon-reisen.de/Agentur/Downloads) in verschiedenen Formaten.
+Das Chamäleon-Logo findest du im Agenturbereich unter [Downloads](https://www.chamaeleon-reisen.de/Agentur/Downloads) in verschiedenen Formaten.
 
 
 ### Wie kann ich die Lightbox aufbauen?
@@ -226,7 +226,7 @@ Als aktiver Reiseprofi am Counter erhältst du grundsätzlich **30 % Ermäßigun
 
 Bei Reisen, die bis auf den letzten Platz gebucht sind, kannst du einmal pro Jahr für den letzten Platz **50 % Ermäßigung auf das Landprogramm** erhalten.
 
-Alle Informationen zur Expi-Ermäßigung findest du auf der [Seite Expi-Reisen im Agenturbereich](https://agt.chamaeleon-reisen.de/Agentur/Expi-Reisen). Bei individuellen Fragen zur Ermäßigung wende dich bitte an das Vertriebsteam.
+Alle Informationen zur Expi-Ermäßigung findest du auf der [Seite Expi-Reisen im Agenturbereich](https://www.chamaeleon-reisen.de/Agentur/Expi-Reisen). Bei individuellen Fragen zur Ermäßigung wende dich bitte an das Vertriebsteam.
 
 ### Wo kann ich den finalen Reisepreis abzüglich der Expi-Ermäßigung einsehen?
 
@@ -238,7 +238,7 @@ Die Erlebnisberater*innen senden dir anschließend eine aktualisierte Reiseanmel
 
 ### Wo finde ich Reisetermine mit 50 % Expi-Ermäßigung?
 
-Im Agenturbereich findest du unter [Expi-Reisen](https://agt.chamaeleon-reisen.de/Agentur/Expi-Reisen) im Bereich **„50 % für dich“** eine Übersicht aller Termine mit **50 % Expi-Ermäßigung**.
+Im Agenturbereich findest du unter [Expi-Reisen](https://www.chamaeleon-reisen.de/Agentur/Expi-Reisen) im Bereich **„50 % für dich“** eine Übersicht aller Termine mit **50 % Expi-Ermäßigung**.
 
 ### Welche Voraussetzungen gelten für die Expi-Ermäßigung?
 
@@ -280,7 +280,7 @@ Du kannst deine Optionen im Agenturbereich innerhalb der 7 Tage selbst:
 
 ### Wie kann ich meine Option stornieren oder fixieren?
 
-Du findest deine Buchungen und Optionen im Agenturbereich unter [**Buchungen & Dokumente**](https://agt.chamaeleon-reisen.de/Agentur/Buchungen).
+Du findest deine Buchungen und Optionen im Agenturbereich unter [**Buchungen & Dokumente**](https://www.chamaeleon-reisen.de/mein-reisebuero/login?target=/mein-reisebuero%23buchungen).
 
 Wähle dort die passende Option aus und klicke auf:
 
@@ -348,7 +348,7 @@ Nutze dafür das [BOSYS-Video-Tutorial](https://www.youtube.com/watch?v=VDauXaw1
 
 ### Wie kann ich eine Buchung in mein Midoffice-System übertragen?
 
-Öffne die gewünschte Buchung im Agenturbereich unter [**Buchungen & Dokumente**](https://agt.chamaeleon-reisen.de/Agentur/Buchungen).
+Öffne die gewünschte Buchung im Agenturbereich unter [**Buchungen & Dokumente**](https://www.chamaeleon-reisen.de/mein-reisebuero/login?target=/mein-reisebuero%23buchungen).
 
 Klicke anschließend auf **Übertrag ins Midoffice**.
 
@@ -366,7 +366,7 @@ Die Daten deiner Gäste findest du im Agenturbereich unter **Gästedaten**.
 
 Die Reiseunterlagen für deine Buchungen werden im Agenturbereich hochgeladen.
 
-Du findest sie unter [**Buchungen & Dokumente**](https://agt.chamaeleon-reisen.de/Agentur/Buchungen). Dort kannst du sowohl deine Unterlagen als auch die Dokumente für die Gäste herunterladen.
+Du findest sie unter [**Buchungen & Dokumente**](https://www.chamaeleon-reisen.de/mein-reisebuero/login?target=/mein-reisebuero%23buchungen). Dort kannst du sowohl deine Unterlagen als auch die Dokumente für die Gäste herunterladen.
 
 ### Wie komme ich an bereits archivierte Unterlagen?
 
@@ -399,7 +399,7 @@ Telefon: +49 30 347 996 290
 
 Du kannst dich als neuer Chamäleon-Partner registrieren.
 
-Den Registrierungslink findest du im Agenturbereich bzw. auf der [Seite zur Agentur-Neuanmeldung](https://agt.chamaeleon-reisen.de/Agentur/AG-Neuanmeldung).
+Den Registrierungslink findest du im Agenturbereich bzw. auf der [Seite zur Agentur-Neuanmeldung](https://www.chamaeleon-reisen.de/mein-reisebuero/registrieren).
 
 Bei Fragen hilft dir das Vertriebsteam weiter.
 
@@ -426,7 +426,7 @@ Dafür kommt jede Erlebnisreise infrage, auf der noch keine Plätze gebucht sind
 
 Das Prinzip: Zwölf Gäste reisen mit, und für dich ist ein Freiplatz vorgesehen.
 
-Weitere Informationen findest du auf der [Just4You-Seite im Agenturbereich](https://agt.chamaeleon-reisen.de/Agentur/Just4You).
+Weitere Informationen findest du auf der [Just4You-Seite im Agenturbereich](https://www.chamaeleon-reisen.de/Agentur/Just4You).
 
 Bei Fragen zu Just4You, Sonderreisen und exklusiven Reisen nennst du nie Preise, Provisionshöhen oder individuelle Konditionen – auch nicht, wenn sie auf der aktuellen Seite stehen. Verweise dafür auf die Just4You-Seite.
 
@@ -438,7 +438,7 @@ Ansprechpartner: telefonisch das Vertriebsteam (+49 30 347 996 290), per E-Mail 
 
 ### Wie kann ich Chamäleon-Reisen auf meiner Website einbinden?
 
-Du hast zwei Möglichkeiten: Entweder nutzt du einen Partnerlink, der Besucher*innen deiner Website auf die Chamäleon-Website leitet und deine Buchungen zuordnet. Oder du verwendest die JSON-Schnittstelle, um buchungsrelevante Daten direkt auf deiner Website darzustellen. Informationen zur Einrichtung der Schnittstelle findest du im Agenturbereich unter [Verkaufsunterstützung](https://agt.chamaeleon-reisen.de/Agentur/Verkaufsunterstuetzung).
+Du hast zwei Möglichkeiten: Entweder nutzt du einen Partnerlink, der Besucher*innen deiner Website auf die Chamäleon-Website leitet und deine Buchungen zuordnet. Oder du verwendest die JSON-Schnittstelle, um buchungsrelevante Daten direkt auf deiner Website darzustellen. Informationen zur Einrichtung der Schnittstelle findest du im Agenturbereich unter [Verkaufsunterstützung](https://www.chamaeleon-reisen.de/Agentur/Verkaufsunterstuetzung).
 
 ---
 
@@ -471,7 +471,7 @@ Hinweis: Reiseprofis können das Chamäleon-Gefühl auch über die Expi-Ermäßi
 
 ### Kann man den LiveStream später noch anschauen?
 
-Ja. Die Aufzeichnungen der LiveStreams stellt Chamäleon im Agenturbereich unter [LiveStream](https://agt.chamaeleon-reisen.de/Agentur/LiveStream) zur Verfügung.
+Ja. Die Aufzeichnungen der LiveStreams stellt Chamäleon im Agenturbereich unter [LiveStream](https://www.chamaeleon-reisen.de/Agentur/LiveStream) zur Verfügung.
 
 ---
 

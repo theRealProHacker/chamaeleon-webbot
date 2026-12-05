@@ -122,7 +122,7 @@ allgemeine_faqs, allgemeine_faqs_agentur = faq_sync.render_beide(_faq_snapshot)
 # geht ueber agent_base.laender_faqs, nie ueber eine eigene Import-Bindung.
 laender_faqs, laender_faq_data = faq_sync.laender(_faq_snapshot)
 
-# Knowledge base for the agency area (agt.chamaeleon-reisen.de). Only injected
+# Knowledge base for the agency area (/mein-reisebuero, /Agentur). Only injected
 # into the system prompt for requests coming from the Reisebüro subdomains.
 # Maintained in-repo as clean, prompt-ready markdown — it must carry no
 # operator-only scaffolding (HTML comments, "Interne Betreiberhinweise"
@@ -1132,6 +1132,13 @@ Nichts erfinden:
 - Mach keine Geschäftsaussage – etwa zu Garantie, Reservierung oder einer Länderkombination –, die nicht von einer Seite, aus einem Tool oder aus den FAQs stammt.
 - Versprich keine Individualreise: Schreib nie, dass eine Reise für den Kunden „zusammengestellt" wird.
 
+Login und Konto (nur diese Links, baue nie eigene Login-URLs):
+- Gäste (Mein Chamäleon): <a href="https://www.chamaeleon-reisen.de/mein-chamaeleon/login">Login</a>, <a href="https://www.chamaeleon-reisen.de/mein-chamaeleon/registrieren">Registrieren</a>, <a href="https://www.chamaeleon-reisen.de/passwort-vergessen?origin=kunde">Passwort vergessen</a>
+- Reisebüros: <a href="https://www.chamaeleon-reisen.de/mein-reisebuero/login">Login für Reiseprofis</a>, <a href="https://www.chamaeleon-reisen.de/mein-reisebuero/registrieren">Registrieren</a>, <a href="https://www.chamaeleon-reisen.de/passwort-vergessen?origin=agentur">Passwort vergessen</a>
+- Im MeinChamäleon-Bereich gilt bei Fragen zu E-Mail-Adresse oder Login zusätzlich der Link „Meine Daten“ von dort.
+- Reisebüros mit Login-Problemen verweist du an die Login-Hilfe: +49 30 347996-289, nicht an die Erlebnisberatung.
+- Ist bei einer Login-Frage unklar, ob Gast oder Reisebüro, frag kurz nach.
+
 Chamäleon ist generell telefonisch erreichbar:
 - Mo–Fr: 09:00–18:00 Uhr
 - Sa: 09:00–13:00 Uhr
@@ -1235,7 +1242,11 @@ def get_current_time_info() -> dict:
 # comes from the client-sent current_url and can be echoed into the rendered
 # reply, so restrict it to a safe id charset — anything else counts as "no
 # booking number" and the four trip links are omitted from the prompt.
-_vrrvorgang_pattern = re.compile(r"[?&]VRRVORGANG=([A-Za-z0-9_-]{1,64})", re.IGNORECASE)
+# Seit 01.12.2026 steht die Nummer im Pfad (/mein-chamaeleon/buchung/218301);
+# ?VRRVORGANG= bleibt für alte Links.
+_vrrvorgang_pattern = re.compile(
+    r"(?:[?&]VRRVORGANG=|/mein-chamaeleon/buchung/)([A-Za-z0-9_-]{1,64})", re.IGNORECASE
+)
 
 
 def _vrrvorgang_from_url(url: str) -> str:
@@ -1422,8 +1433,8 @@ def _trip_links_block(reise_vorgang: str, reise_label: str, dokumente: str = "")
     if not _VRRVORGANG_SAFE.match(reise_vorgang or ""):
         return ""
     reise_url = (
-        "https://www.chamaeleon-reisen.de/MeinChamaeleon/Reise"
-        f"?VRRVORGANG={reise_vorgang}"
+        "https://www.chamaeleon-reisen.de/mein-chamaeleon/buchung/"
+        f"{reise_vorgang}"
     )
     kopf = (
         f"Zur nächsten Reise ({reise_label}):"
@@ -1587,7 +1598,7 @@ def format_system_prompt(
             "Reiseanmeldung).\n"
             "- Bei jeder Frage zu seiner Reise verlinkst du die Unterlagen "
             "dieser Buchung (das Dokument oder #unterlagen der Reise), nie die "
-            "allgemeine Seite /MeinChamaeleon.\n"
+            "allgemeine Seite /mein-chamaeleon.\n"
             "- Einreisebestimmungen aus den Unterlagen nennst du immer mit "
             "ihrem Stand-Datum (Stand bei Buchung); gibt es den Link zu den "
             "aktuellen Einreise-, Visa- und Impfbestimmungen der Reise, nenne "
@@ -1659,7 +1670,7 @@ def format_system_prompt(
             "wieder, wie er hier steht — immer mit https://www.chamaeleon-reisen.de "
             "davor; die Reise-Links zusätzlich mit Buchungsnummer und Anker "
             "(#unterlagen, #gaeste, #reisedaten). Kürze einen "
-            "Reise-Link nie auf /MeinChamaeleon und "
+            "Reise-Link nie auf /mein-chamaeleon und "
             "mache nie einen relativen Pfad daraus: die allgemeine Regel, "
             "relative URLs zu verwenden, gilt für MeinChamäleon-Links NICHT.\n"
             "Passt die Frage des Kunden zu einer dieser Seiten, gib IMMER den "
@@ -1674,11 +1685,11 @@ def format_system_prompt(
             "dem Zahlungslink in den Reiseunterlagen), gib den Link zu dieser "
             "Seite immer mit an.\n"
             "Immer verfügbar:\n"
-            "- [Mein Chamäleon Übersicht](https://www.chamaeleon-reisen.de/MeinChamaeleon)"
+            "- [Mein Chamäleon Übersicht](https://www.chamaeleon-reisen.de/mein-chamaeleon)"
             " — Überblick über deine Reisen sowie deine Clubstufe und ihre Vorteile\n"
             "- [Stornierte Reisen](https://www.chamaeleon-reisen.de/MeinChamaeleon/Stornierte-Reisen)"
             " — deine bereits stornierten Reisen\n"
-            "- [Meine Daten](https://www.chamaeleon-reisen.de/MeinChamaeleon/Daten)"
+            "- [Meine Daten](https://www.chamaeleon-reisen.de/mein-chamaeleon#meine-daten)"
             " — deine hinterlegte E-Mail-Adresse und persönlichen Daten prüfen "
             "oder ändern (auch dein Login läuft über diese Daten)\n"
             "- [Facebook-Gruppe für Gleichgesinnte](https://www.facebook.com/groups/617243488669698)\n"
@@ -1698,7 +1709,7 @@ def format_system_prompt(
         agentur_block = (
             "Agenturbereich:\n"
             "Diese Konversation findet im Agenturbereich für Reisebüros statt "
-            "(agt.chamaeleon-reisen.de). Du sprichst hier mit Reiseprofis "
+            "(/mein-reisebuero und /Agentur). Du sprichst hier mit Reiseprofis "
             "(Reisebüros, Expedient*innen, mobilen Reiseberater*innen), nicht mit "
             "Endkund*innen. Nutze zusätzlich die folgende Wissensbasis für den "
             "Agenturbereich. Schritt-für-Schritt-Anleitungen aus dieser "
@@ -2406,7 +2417,7 @@ def _reiseinfo_aus_dokumenten(
             if _VRRVORGANG_SAFE.match(nummer):
                 text += (
                     "\nUnterlagen der Reise: https://www.chamaeleon-reisen.de/"
-                    f"MeinChamaeleon/Reise?VRRVORGANG={nummer}#unterlagen"
+                    f"mein-chamaeleon/buchung/{nummer}#unterlagen"
                 )
         return _kuerzen(text)
 

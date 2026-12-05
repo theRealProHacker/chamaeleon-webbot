@@ -145,7 +145,7 @@ A: In den offenen Safari-Jeeps sitzen jeweils drei Gäste nebeneinander. Daher k
 ## Für Reisebüros
 
 **F: Wo finde ich die Provisionsabrechnung?**
-A: Die finale Provisionsgutschrift für deine Buchungen wird nur noch im Agenturbereich hochgeladen. Hier kannst du die Provisionsabrechnung, sowie alle aktuellen Dokumente als Reisebüro einsehen, herunterladen und ggf. weiterleiten: https://agt.chamaeleon-reisen.de/Agentur/Buchungen
+A: Die finale Provisionsgutschrift für deine Buchungen wird nur noch im Agenturbereich hochgeladen. Hier kannst du die Provisionsabrechnung, sowie alle aktuellen Dokumente als Reisebüro einsehen, herunterladen und ggf. weiterleiten: https://www.chamaeleon-reisen.de/mein-reisebuero/login?target=/mein-reisebuero%23buchungen
 
 ## Jüngste Ereignisse
 

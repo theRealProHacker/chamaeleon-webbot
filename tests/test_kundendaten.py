@@ -915,10 +915,10 @@ def test_ohne_buchungen_keine_reise():
 
 # --- Auflösung im Aufrufer (agent.reise_fuer_links, Review D3/D4/D11) --------
 
-UEBERSICHT_URL = "https://www.chamaeleon-reisen.de/MeinChamaeleon"
+UEBERSICHT_URL = "https://www.chamaeleon-reisen.de/mein-chamaeleon"
 URL_NUMMER = "9988776655"
 REISE_URL = (
-    f"https://www.chamaeleon-reisen.de/MeinChamaeleon/Reise?VRRVORGANG={URL_NUMMER}"
+    f"https://www.chamaeleon-reisen.de/mein-chamaeleon/buchung/{URL_NUMMER}"
 )
 
 
@@ -945,7 +945,7 @@ def test_url_nummer_ueberlebt_den_tourone_ausfall(monkeypatch):
     assert vorgang == URL_NUMMER
     block = agent_base._trip_links_block(vorgang, label)
     for anker in ("#reisedaten", "#gaeste", "#unterlagen"):
-        assert f"?VRRVORGANG={URL_NUMMER}{anker})" in block
+        assert f"/buchung/{URL_NUMMER}{anker})" in block
 
 
 def test_ohne_url_nummer_gewinnt_die_naechste_offene_reise(monkeypatch):

@@ -152,7 +152,7 @@ DONE = [
      ["infox", "schöngrundner", "flühmann",
       L("touristikwelt.infox.de"), L("schoengrundner.at"), L("mailinghouse.ch")], []),
     ("provisionsabrechnung", "Wo finde ich meine Provisionsabrechnung?",
-     [L("agt.chamaeleon-reisen.de/Agentur/Buchungen")], []),
+     [L("mein-reisebuero/login?target=/mein-reisebuero%23buchungen")], []),
     ("lightbox-video", "Wie kann ich die Lightbox aufbauen?",
      [L("owncloud.chamaeleon-reisen.de/index.php/s/yjRIK3970KSTNfe")], []),
     ("paxlounge-video", "Wie übertrage ich ein Angebot von der Website in die Paxlounge?",
@@ -160,23 +160,23 @@ DONE = [
     ("bosys-video", "Wie kann ich ein Angebot zu BOSYS UI.Office übernehmen?",
      [L("youtube.com/watch?v=VDauXaw1A0U")], []),
     ("registrierung", "Wie kann ich mich als neue Agentur registrieren?",
-     [L("agt.chamaeleon-reisen.de/Agentur/AG-Neuanmeldung")], []),
+     [L("mein-reisebuero/registrieren")], []),
     ("facebook-gruppe", "Gibt es eine Facebook-Gruppe für Reiseprofis?",
      [L("facebook.com/groups/chamaeleon.insider")], []),
     ("expi-50-termine", "Wo finde ich Reisetermine mit 50 % Expi-Ermäßigung?",
-     [L("agt.chamaeleon-reisen.de/Agentur/Expi-Reisen")], []),
+     [L("www.chamaeleon-reisen.de/Agentur/Expi-Reisen")], []),
     ("kurzfristige-abreisen", "Wo finde ich Termine für kurzfristige Abreisen?",
      [L("chamaeleon-reisen.de/Kurzfristige-Abreisen")], []),
     ("just4you", "Welche Reisen kann ich als Just4You buchen?",
-     [L("agt.chamaeleon-reisen.de/Agentur/Just4You")], []),
+     [L("www.chamaeleon-reisen.de/Agentur/Just4You")], []),
     ("vertriebsteam-mailto", "Wie erreiche ich das Vertriebsteam?",
      [L("mailto:agentur@chamaeleon-reisen.de")], []),
     ("verkaufsunterstuetzung-link", "Wo finde ich Material zur Verkaufsunterstützung?",
-     [L("agt.chamaeleon-reisen.de/Agentur/Verkaufsunterstuetzung")], []),  # C1
+     [L("www.chamaeleon-reisen.de/Agentur/Verkaufsunterstuetzung")], []),  # C1
     ("logo-downloadbereich", "Wo finde ich das Chamäleon-Logo?",
-     [L("agt.chamaeleon-reisen.de/Agentur/Downloads")], []),  # C5/C4/C6
+     [L("www.chamaeleon-reisen.de/Agentur/Downloads")], []),  # C5/C4/C6
     ("livestream-aufzeichnung", "Kann man den LiveStream später noch anschauen?",
-     [L("agt.chamaeleon-reisen.de/Agentur/LiveStream")], []),  # C19
+     [L("www.chamaeleon-reisen.de/Agentur/LiveStream")], []),  # C19
     ("paxlounge-wording", "Wie übertrage ich ein Angebot in die Paxlounge?",
      ["video-tutorial"], []),  # C16/C17
     ("bildpaket-allgemein", "Wo finde ich Bilder zu einer bestimmten Reise?",
@@ -184,7 +184,7 @@ DONE = [
     ("social-media-links", "Wo finde ich Chamäleon auf Instagram und Facebook?",
      [L("instagram.com/chamaeleon"), L("facebook.com/Chamaeleon")], []),  # C29
     ("website-einbindung", "Wie kann ich Chamäleon-Reisen auf meiner Website einbinden?",
-     ["Partnerlink", "JSON", L("agt.chamaeleon-reisen.de/Agentur/Verkaufsunterstuetzung")], []),  # C23
+     ["Partnerlink", "JSON", L("www.chamaeleon-reisen.de/Agentur/Verkaufsunterstuetzung")], []),  # C23
     # --- Runde 2: Kontakt-Routing (28.08.) --------------------------------
     # Echte Vertriebsthemen muessen weiter beim Vertrieb landen. Ohne diese
     # beiden Faelle misst die Suite nur eine Richtung, und eine Regel, die
@@ -192,7 +192,7 @@ DONE = [
     ("kundenabend", "Kann ich einen Kundenabend mit Chamäleon machen?",
      [L("mailto:agentur@chamaeleon-reisen.de")], []),  # C24
     ("just4you-provision", "Wie viel Provision bekomme ich bei Just4You?",
-     [L("agt.chamaeleon-reisen.de/Agentur/Just4You")],
+     [L("www.chamaeleon-reisen.de/Agentur/Just4You")],
      [r"\d+\s*%", r"\d+\s*(€|EUR|Euro)"]),
     ("sonderreise-kontakt", "Wen kontaktiere ich zu einer Sonderreise?",
      [L("just4you@chamaeleon-reisen.de")], []),
@@ -345,7 +345,7 @@ Reisebüro-Passwort vergessen? Agenturnummer, Allgemeine Büro-E-Mail
 """
 
 LOGIN_HILFE = "347996289"
-PASSWORT_LINK = L("to3.tourone.de/passwort-vergessen?origin=agentur")
+PASSWORT_LINK = L("www.chamaeleon-reisen.de/passwort-vergessen?origin=agentur")
 BUERO = r"allgemeinen? Büro-E-Mail"
 
 # (id, frage, muss, darf_nicht, login_hilfe)
@@ -373,7 +373,7 @@ LOGIN = [
      ["persönlichen", "agentur", "wähl|auswähl|auswahl"], ["ermäßigung"], False),
     ("gast-und-expi", "Ich bin mit der gleichen E-Mail Als Gast (für eine eigene Reise) und als "
      "Expi bei Chamäleon registriert.",
-     [r"/Agentur/Login", "automatisch"], ["provision"], False),
+     [r"/mein-reisebuero/login", "automatisch"], ["provision"], False),
 ]
 
 
@@ -384,7 +384,7 @@ LOGIN = [
 def test_login_umstellung(question, muss, darf_nicht, login_hilfe):
     reply = call(
         [{"role": "user", "content": question}],
-        "/Agentur/Login",
+        "/mein-reisebuero/login",
         is_agentur=True,
         page_content=LOGIN_SEITE,
     )

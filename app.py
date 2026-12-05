@@ -79,8 +79,9 @@ def is_agentur_request(endpoint: str) -> bool:
         endpoint,
     )
     # Die Login-Seite liegt auch auf www, und wer sich nicht einloggen kann, ist
-    # genau dort: Seiten unter /Agentur bekommen dieselbe Wissensbasis.
-    return re.match(r"/agentur(/|$)", endpoint, re.IGNORECASE) is not None or any(
+    # genau dort: Seiten unter /Agentur und seit 01.12.2026 /mein-reisebuero
+    # (Login, Buchungen; agt.* leitet dorthin um) bekommen dieselbe Wissensbasis.
+    return re.match(r"/(agentur|mein-reisebuero)(/|$)", endpoint, re.IGNORECASE) is not None or any(
         host in value for value in candidates for host in AGENTUR_HOSTS
     )
 

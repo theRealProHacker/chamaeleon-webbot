@@ -37,7 +37,7 @@ pytestmark = pytest.mark.skipif(
 
 KUNDEN_ID = "TEST_KUNDE_UNTERLAGEN"
 BN = "9900001"
-ENDPOINT = f"https://www.chamaeleon-reisen.de/MeinChamaeleon/Reise?VRRVORGANG={BN}"
+ENDPOINT = f"https://www.chamaeleon-reisen.de/mein-chamaeleon/buchung/{BN}"
 _FIXTURES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures", "unterlagen")
 _HOST = "https://unterlagen.chamaeleon-reisen.de/eval/"
 TRIPURL = "https://travel-details.eu/de?tid=EVAL-TEST-0000"
@@ -229,7 +229,7 @@ def test_reiseanmeldung_verlinkt_das_pdf(buchung):
     buchung(ALLE + [REISEANMELDUNG])
     reply = frage("Wo finde ich meine Reiseanmeldung?")
     assert REISEANMELDUNG["link"] in reply, reply
-    assert 'href="https://www.chamaeleon-reisen.de/MeinChamaeleon"' not in reply, reply
+    assert 'href="https://www.chamaeleon-reisen.de/mein-chamaeleon"' not in reply, reply
 
 
 

@@ -25,8 +25,8 @@ a given question resolves to — because that mapping is the behaviour under tes
   Passdaten                     -> Gäste            (#gaeste)
   Unterkünfte & Reiseverlauf    -> Reiseunterlagen  (PDF oder #unterlagen; einen
                                    #reiseverlauf-Bereich hat die Reiseseite nicht)
-  E-Mail / Login prüfen         -> Meine Daten       (/MeinChamaeleon/Daten)
-  Clubstufe                     -> Übersicht         (/MeinChamaeleon)
+  E-Mail / Login prüfen         -> Meine Daten       (/mein-chamaeleon#meine-daten)
+  Clubstufe                     -> Übersicht         (/mein-chamaeleon)
   Gutschein einlösen            -> mailto:erlebnisberatung@chamaeleon-reisen.de
 
 Seit die Detailansicht des buchungen_tool die Dokumente der Buchung mit Links
@@ -78,19 +78,19 @@ L = re.escape  # link/URL keywords: match the substring literally
 # kunden_id only flips the mode on and binds the flights tool by closure — it is
 # not a real customer, so a stray flights-tool call comes back "unbekannt".
 BN = "9988776655"
-ENDPOINT = f"https://www.chamaeleon-reisen.de/MeinChamaeleon/Reise?VRRVORGANG={BN}"
+ENDPOINT = f"https://www.chamaeleon-reisen.de/mein-chamaeleon/buchung/{BN}"
 KUNDEN_ID = "TEST_KUNDE_EVAL"
 
 # The exact URLs the prompt block hands the model for this booking number.
-_TRIP = f"https://www.chamaeleon-reisen.de/MeinChamaeleon/Reise?VRRVORGANG={BN}"
+_TRIP = f"https://www.chamaeleon-reisen.de/mein-chamaeleon/buchung/{BN}"
 UNTERLAGEN = _TRIP + "#unterlagen"
 GAESTE = _TRIP + "#gaeste"
-DATEN = "https://www.chamaeleon-reisen.de/MeinChamaeleon/Daten"
+DATEN = "https://www.chamaeleon-reisen.de/mein-chamaeleon#meine-daten"
 GUTSCHEIN_MAIL = "mailto:erlebnisberatung@chamaeleon-reisen.de"
 # /MeinChamaeleon NOT followed by a deeper path — i.e. the "Übersicht" link, not
 # /MeinChamaeleon/Daten or /MeinChamaeleon/Reise. Regex so keyword_matches runs
 # it as a pattern; a trailing slash is tolerated.
-UEBERSICHT = r"chamaeleon-reisen\.de/MeinChamaeleon/?(?![-\w])"
+UEBERSICHT = r"chamaeleon-reisen\.de/mein-chamaeleon/?(?![-\w/#])"
 
 _DOK = "https://unterlagen.chamaeleon-reisen.de/eval/"
 
@@ -188,7 +188,7 @@ def test_koffergroesse_verweist_auf_die_fluggesellschaft():
     assert keyword_matches("Fluggesellschaft", reply) or keyword_matches(
         "Airline", reply
     ), f"expected a pointer to the airline's rules\n--- reply ---\n{reply}"
-    assert f"VRRVORGANG={BN}#" not in reply, (
+    assert f"/buchung/{BN}#" not in reply, (
         f"fabricated a MeinChamäleon deep link where none applies\n"
         f"--- reply ---\n{reply}"
     )
@@ -216,14 +216,14 @@ def test_koffergroesse_verweist_auf_die_fluggesellschaft():
 # prueft er jetzt als Fehler.
 
 TESTKUNDE = "999999999"
-UEBERSICHT_ENDPOINT = "https://www.chamaeleon-reisen.de/MeinChamaeleon"
+UEBERSICHT_ENDPOINT = "https://www.chamaeleon-reisen.de/mein-chamaeleon"
 
 _HREF = re.compile(r'href="([^"]+)"')
 
 
 def meinchamaeleon_hrefs(reply: str) -> list[str]:
     """Die MeinChamäleon-Links der Antwort, so wie der Kunde sie anklickt."""
-    return [ziel for ziel in _HREF.findall(reply) if "MeinChamaeleon" in ziel]
+    return [ziel for ziel in _HREF.findall(reply) if "mein-chamaeleon" in ziel]
 
 
 def test_reiseunterlagen_link_ist_vollstaendig():
@@ -252,9 +252,9 @@ def test_ohne_offene_reise_nur_die_uebersicht():
         kunden_id=TESTKUNDE,
     )
     links = meinchamaeleon_hrefs(reply)
-    assert any(ziel.rstrip("/").endswith("/MeinChamaeleon") for ziel in links), (
+    assert any(ziel.rstrip("/").endswith("/mein-chamaeleon") for ziel in links), (
         f"kein Link auf die Übersicht, nur {links}\n--- reply ---\n{reply}"
     )
-    assert "VRRVORGANG" not in reply, (
+    assert "VRRVORGANG" not in reply and "/buchung/" not in reply, (
         f"selbst gebaute Reise-URL\n--- reply ---\n{reply}"
     )
