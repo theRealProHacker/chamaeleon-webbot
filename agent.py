@@ -8,8 +8,7 @@ import time
 import gevent
 import mistune
 import pytz
-from langchain.schema import AIMessage, HumanMessage, SystemMessage
-from langchain_core.messages import ToolMessage
+from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
 from langchain_core.tools import tool
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langgraph.prebuilt import create_react_agent
@@ -39,16 +38,19 @@ import unterlagen
 from kundendaten import make_buchungen_tool
 import tool_history
 
-# transport="rest": gRPC gibt unter gunicorn -k gevent die Kontrolle nicht ab.
-# Jeder Gemini-Aufruf fror sonst den einzigen Worker samt Website ein, parallele
-# Chats liefen nacheinander und rissen den 30-s-Abbruch des Widgets (gemessen
-# 2026-10-26: drei Aufrufe 2,3/5,4/7,8 s und 7,75 s Stillstand; mit REST
-# gleichzeitig 2,0-2,3 s, kein Stillstand). Gilt für jeden Gemini-Client im Prozess.
+# Kein gRPC: gRPC gab unter gunicorn -k gevent die Kontrolle nicht ab, jeder
+# Gemini-Aufruf fror den einzigen Worker samt Website ein (gemessen 2026-10-26).
+# Seit langchain-google-genai 4 läuft alles über das google-genai-SDK (HTTP via
+# httpx), ein transport-Parameter existiert nicht mehr. Gilt für jeden
+# Gemini-Client im Prozess.
+#
+# Die 4er-Version reicht die Thought Signatures der Tool-Aufrufe zurück an
+# Gemini; ohne sie lehnt die API seit 2026-12-02 jeden Schritt nach einem
+# Tool-Aufruf mit 400 ab (36 % der Nachrichten blieben ohne Antwort).
 model = ChatGoogleGenerativeAI(
     model="gemini-2.5-flash",
     google_api_key=GEMINI_API_KEY,
     temperature=0.1,
-    transport="rest",
 )
 
 # Nur für das Nachfassen nach einer leeren Antwort (siehe _NACHFASS): ohne
@@ -58,7 +60,6 @@ model_ohne_denken = ChatGoogleGenerativeAI(
     google_api_key=GEMINI_API_KEY,
     temperature=0.1,
     thinking_budget=0,
-    transport="rest",
 )
 
 
@@ -205,9 +206,11 @@ def _replay_nachrichten(verlauf: list) -> list:
     nachrichten = []
     for eintrag in verlauf:
         if eintrag["typ"] == "ai_tool_calls":
+            signaturen = {tc["id"]: tc["sig"] for tc in eintrag["tool_calls"] if tc.get("sig")}
             nachrichten.append(
                 AIMessage(
                     content="",
+                    additional_kwargs={_SIGNATUREN: signaturen} if signaturen else {},
                     tool_calls=[
                         {
                             "name": tc["name"],
@@ -253,6 +256,13 @@ def _identitaet(kunden_id: str, agentur_id: str) -> str:
     return ""
 
 
+# Hier legt langchain-google-genai die Thought Signature jedes Tool-Aufrufs ab
+# ({tool_call_id: base64}). Gemini verlangt sie zurück, wenn der Aufruf erneut
+# im Verlauf steht; fehlt sie im Replay, kommt 400 und der Turn läuft ein
+# zweites Mal ohne Tool-Historie.
+_SIGNATUREN = "__gemini_function_call_thought_signatures__"
+
+
 def _tool_verlauf(nachrichten: list, tool_names: list[str]) -> list:
     """Die Tool-Schritte eines Laufs im Speicherformat von tool_history.
 
@@ -283,8 +293,12 @@ def _tool_verlauf(nachrichten: list, tool_names: list[str]) -> list:
                     }
                 )
         elif getattr(message, "tool_calls", None):
+            signaturen = (getattr(message, "additional_kwargs", None) or {}).get(
+                _SIGNATUREN
+            ) or {}
             calls = [
                 {"name": tc["name"], "args": tc.get("args") or {}, "id": tc.get("id") or ""}
+                | ({"sig": signaturen[tc["id"]]} if tc.get("id") in signaturen else {})
                 for tc in message.tool_calls
                 if tc.get("name") in erlaubt and tc.get("id")
             ]
