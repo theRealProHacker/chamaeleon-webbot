@@ -8,7 +8,7 @@ NEVER part of the default suite — every case is a live Gemini call. Run manual
 
     RUN_AGENTUR_EVAL=1 pytest tests/test_agentur_faq.py -v
 
-Needs GEMINI_API_KEY (.env). LLM output varies; a lone failure is worth one
+Needs ANTHROPIC_API_KEY (.env). LLM output varies; a lone failure is worth one
 re-run before believing it.
 
 Gemessen 2026-09-18, drei volle Laeufe: unter den ~30 Aufrufen am Stueck

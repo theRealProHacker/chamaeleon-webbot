@@ -28,7 +28,7 @@ Three signals go into the prompt, none of them as a lookup behind it:
   - a recall floor: substring hits against the country vocabulary, the same
     mechanism that has run in production in ``agent.py`` for months.
 
-Determinism, and its two limits: ``temperature=0`` is not a guarantee on Gemini,
+Determinism, and its two limits: the model is not deterministic between runs,
 and BATCH COMPOSITION is part of the input — a resumed run that re-batches
 differently gives a chat different neighbours. Batches are therefore cut
 deterministically over sorted ``chat_db_id`` and the batch index is recorded in
@@ -47,7 +47,7 @@ from typing import Any, Iterable, Literal, Sequence
 
 from pydantic import BaseModel, Field
 
-MODEL_NAME = "gemini-2.5-flash"
+MODEL_NAME = "claude-haiku-5-5"
 PROMPT_VERSION = 3
 
 # Rough characters-per-token for German prose through a Gemini tokenizer. Only
@@ -372,19 +372,20 @@ def classify_with_completeness(
 def _model():
     """Own model instance for classification — NOT the ``agent.py`` singleton.
 
-    That one runs at ``temperature=0.1`` because it is writing to customers. A
-    classifier that changes its mind between runs cannot support a month-over-
-    month comparison, so this one is pinned at 0 with thinking off.
+    That one streams with a short timeout because it is writing to customers.
+    A classifier that changes its mind between runs cannot support a month-over-
+    month comparison, so this one thinks only briefly (effort low) and returns
+    a strict JSON schema.
     """
-    from langchain_google_genai import ChatGoogleGenerativeAI
+    from langchain_anthropic import ChatAnthropic
 
-    from agent_base import GEMINI_API_KEY
+    from agent_base import ANTHROPIC_API_KEY
 
-    return ChatGoogleGenerativeAI(
+    return ChatAnthropic(
         model=MODEL_NAME,
-        google_api_key=GEMINI_API_KEY,
-        temperature=0,
-        thinking_budget=0,
+        api_key=ANTHROPIC_API_KEY,
+        max_tokens=16000,
+        output_config={"effort": "low"},
     )
 
 
@@ -508,7 +509,7 @@ def build_topic_taxonomy(
         n=len(chats),
         transcripts=transcripts,
     )
-    model = _model().with_structured_output(TopicTaxonomy)
+    model = _model().with_structured_output(TopicTaxonomy, method="json_schema")
     result: TopicTaxonomy = _with_retries(lambda: model.invoke(prompt), "topic-taxonomy")  # type: ignore
     topics = [
         {
@@ -542,7 +543,7 @@ def build_taxonomy(
         n=len(chats),
         transcripts=transcripts,
     )
-    model = _model().with_structured_output(Taxonomy)
+    model = _model().with_structured_output(Taxonomy, method="json_schema")
     result: Taxonomy = _with_retries(lambda: model.invoke(prompt), "taxonomy")  # type: ignore
     causes = [
         {
@@ -697,7 +698,7 @@ def classify_batch(
         vocabulary=", ".join(vocabulary),
         chats=blocks,
     )
-    model = _model().with_structured_output(BatchVerdict)
+    model = _model().with_structured_output(BatchVerdict, method="json_schema")
     result: BatchVerdict = _with_retries(lambda: model.invoke(prompt), "classification batch")  # type: ignore
 
     allowed_causes = {c["ursache_id"] for c in causes} | {NEW_CAUSE_ID, ""}

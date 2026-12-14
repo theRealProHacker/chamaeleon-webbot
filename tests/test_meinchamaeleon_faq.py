@@ -11,7 +11,7 @@ NEVER part of the default suite — every case is a live Gemini call. Run manual
 
     RUN_MEINCHAMAELEON_EVAL=1 pytest tests/test_meinchamaeleon_faq.py -v
 
-Needs GEMINI_API_KEY (.env). LLM output varies; a lone failure is worth one
+Needs ANTHROPIC_API_KEY (.env). LLM output varies; a lone failure is worth one
 re-run before believing it.
 
 The links come straight from the Kunden-Modus prompt block

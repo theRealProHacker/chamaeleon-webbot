@@ -23,9 +23,9 @@ locale.setlocale(locale.LC_ALL, "de_DE.UTF-8")
 load_dotenv()
 
 # API Keys
-GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
-if not GEMINI_API_KEY:
-    raise ValueError("GEMINI_API_KEY not found in environment variables")
+ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY")
+if not ANTHROPIC_API_KEY:
+    raise ValueError("ANTHROPIC_API_KEY not found in environment variables")
 
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
 
