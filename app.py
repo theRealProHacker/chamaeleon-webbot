@@ -1,9 +1,9 @@
+import ctypes
 import json
 import os
 import threading
 import time
 import traceback
-from functools import cache
 
 import requests
 from flask import Flask, Response, abort, request, send_from_directory
@@ -358,7 +358,6 @@ BASE_URL = "https://www.chamaeleon-reisen.de"
 # --- Proxy Route ---
 @app.route("/", defaults={"path": ""})
 @app.route("/<path:path>", methods=["GET", "POST", "PUT", "DELETE", "PATCH"])
-@cache
 def proxy(path):
     target_url = f"{BASE_URL}/{path}"
     if request.query_string:
@@ -410,6 +409,13 @@ def proxy(path):
         return f"Request failed: {e}", 502
 
 
+def _malloc_trim():
+    try:
+        ctypes.CDLL("libc.so.6").malloc_trim(0)
+    except (OSError, AttributeError):
+        pass  # kein glibc (macOS, musl): nichts zu tun
+
+
 # Start the daily in-memory sitemap sync (02:00 Europe/Berlin) only in a real
 # server process: the container has $PORT (gunicorn on Railway), or the Werkzeug
 # reloader child (dev). A plain `import app` (tests, scripts) does not start it.
@@ -430,6 +436,11 @@ if os.environ.get("PORT") or os.environ.get("WERKZEUG_RUN_MAIN") == "true":
         misfire_grace_time=3600,
     )
     travel_index.start_scheduler()
+    # glibc gibt freigewordenen Heap nach grossen Laeufen (Dashboard-Tabelle,
+    # Tagesjobs) nicht von selbst ans OS zurueck; das RSS bliebe auf der Spitze.
+    sitemap_sync.start_scheduler().add_job(
+        _malloc_trim, "interval", minutes=15, id="malloc-trim", coalesce=True
+    )
     # 04:00, after the sitemap sync (02:00) and the travel-index rebuild
     # (03:00): the country prior reads that index.
     quality_job.start_scheduler(lambda month: dashboard.fetch_month_chats(month)[0])
@@ -453,6 +464,7 @@ if os.environ.get("PORT") or os.environ.get("WERKZEUG_RUN_MAIN") == "true":
             dashboard.warm_cache()
         except Exception as e:
             print(f"[app] startup dashboard warm failed: {e}")
+        _malloc_trim()
 
     threading.Thread(target=_startup_warm, name="startup-warm", daemon=True).start()
 

@@ -57,6 +57,18 @@ def new_store(ttl) -> dict:
     }
 
 
+def _sweep(store: dict) -> None:
+    """Drop expired bindings. Caller holds the lock.
+
+    resolve() only clears the session it is asked about, so a login whose
+    session never comes back would otherwise stay in memory until restart.
+    """
+    now = time.time()
+    bindings = store["bindings"]
+    for sid in [k for k, (_, exp) in bindings.items() if exp <= now]:
+        del bindings[sid]
+
+
 def _expiry(store: dict) -> float:
     ttl = store["ttl"]
     return time.time() + (ttl() if callable(ttl) else ttl)
@@ -114,6 +126,7 @@ def commit(store: dict, session_id: str, identity: str, generation: int) -> bool
             return False
         del store["inflight"][session_id]
         if identity:
+            _sweep(store)
             store["bindings"][session_id] = (identity, _expiry(store))
         return True
 
@@ -127,6 +140,7 @@ def bind(store: dict, session_id: str, identity: str) -> None:
     if not session_id or not identity:
         return
     with store["lock"]:
+        _sweep(store)
         store["bindings"][session_id] = (identity, _expiry(store))
 
 

@@ -136,6 +136,12 @@ def save(
             eintrag["fingerprints"].pop(alt, None)
         eintrag["expiry"] = _expiry(store)
         sessions.move_to_end(session_id)
+        # Abgelaufenes aktiv wegräumen: sonst verschwindet es nur bei load()
+        # derselben Session oder über die LRU-Kappe, und der Store füllt sich
+        # über Tage bis MAX_SESSIONS.
+        jetzt = time.time()
+        for alt_id in [k for k, e in sessions.items() if e["expiry"] <= jetzt]:
+            del sessions[alt_id]
         while len(sessions) > MAX_SESSIONS:
             sessions.popitem(last=False)
 

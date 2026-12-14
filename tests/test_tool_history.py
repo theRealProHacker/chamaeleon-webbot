@@ -135,6 +135,14 @@ def test_ttl_abgelaufen_heisst_weg():
     assert "s1" not in store["sessions"]
 
 
+def test_save_raeumt_fremde_abgelaufene_sessions_weg():
+    store = tool_history.new_store(60)
+    tool_history.save(store, "alt", "", 1, _verlauf("a"))
+    store["sessions"]["alt"]["expiry"] = time.time() - 1
+    tool_history.save(store, "neu", "", 1, _verlauf("b"))
+    assert list(store["sessions"]) == ["neu"]
+
+
 def test_lru_kappe_verdraengt_die_aelteste_session(monkeypatch):
     monkeypatch.setattr(tool_history, "MAX_SESSIONS", 2)
     store = tool_history.new_store(60)
