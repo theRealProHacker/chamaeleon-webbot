@@ -8,7 +8,7 @@ import time
 import gevent
 import mistune
 import pytz
-from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
+from langchain_core.messages import AIMessage, AIMessageChunk, HumanMessage, SystemMessage, ToolMessage
 from langchain_core.tools import tool
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langgraph.prebuilt import create_react_agent
@@ -392,6 +392,18 @@ def verlinke_nackte_pfade(html: str) -> str:
 
         teile[i] = _nackter_pfad.sub(_link, teil)
     return "".join(teile)
+
+
+def _html(reply: str) -> str:
+    return verlinke_nackte_pfade(mistune.markdown(escape_genderstern(reply), escape=False))
+
+
+# ponytail: schneidet auch ein echtes "<" oder "[" im Fließtext bis zum nächsten Stand ab; nur Vorschau.
+_OFFENES_ENDE = re.compile(r"(<[^>]*|\[[^\]]*(\]\([^)]*)?)$")
+
+
+def _ohne_offenes_ende(text: str) -> str:
+    return _OFFENES_ENDE.sub("", entferne_escapte_anfuehrungszeichen(text))
 
 
 # Gemini verschreibt sich beim Abschreiben langer Ziffernfolgen: Tool lieferte
@@ -793,6 +805,7 @@ def call_stream(
         # Was dieser Turn erzeugt, über alle Versuche: Nachfassen setzt auf dem
         # Stand des vorigen Laufs auf, dessen Tool-Aufrufe sollen mitgespeichert werden.
         turn_basis = len(chat_history)
+        teil_id, teil, gesendet = None, "", 0
         for versuch in range(1, _MAX_VERSUCHE + 1):
             tool_aufgerufen = False
             # Ab hier beginnt, was DIESER Lauf erzeugt. Davor liegen Verlauf und
@@ -814,9 +827,21 @@ def call_stream(
             # Versuch, damit ein zweiter Lauf seine eigenen Vorfälle meldet.
             gemeldete_vorfaelle: set = set()
             try:
-                for event in agent_executor.stream(
-                    {"messages": chat_history}, stream_mode="values"
+                for item in agent_executor.stream(
+                    {"messages": chat_history}, stream_mode=["values", "messages"]
                 ):
+                    # Mehrere Modi liefern (modus, daten); die Test-Stubs liefern nur das values-Dict.
+                    modus, event = item if isinstance(item, tuple) else ("values", item)
+                    if modus == "messages":
+                        chunk = event[0]
+                        if isinstance(chunk, AIMessageChunk):
+                            if chunk.id != teil_id:
+                                teil_id, teil, gesendet = chunk.id, "", 0
+                            teil += text_aus_content(chunk.content)
+                            if len(teil) - gesendet >= 20:
+                                gesendet = len(teil)
+                                yield {"type": "partial", "data": {"reply": _html(_ohne_offenes_ende(teil))}}
+                        continue
                     letztes_event = event
 
                     # Check if there are new messages with tool calls
@@ -1021,14 +1046,8 @@ def call_stream(
         )
         reply = telefonnummern_angleichen(reply, quellen)
 
-        # Genderstern (z.B. "Berater*innen") nicht als Markdown-Kursiv rendern
-        reply = escape_genderstern(reply)
-
-        reply = mistune.markdown(
-            reply, escape=False
-        )  # Convert markdown to HTML if needed
-
-        reply = verlinke_nackte_pfade(reply)
+        # Genderstern escapen, Markdown -> HTML, nackte Pfade verlinken
+        reply = _html(reply)
 
         # Yield final response
         result = {"reply": reply, "recommendations": list(recommendations)}
