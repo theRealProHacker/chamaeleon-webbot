@@ -665,6 +665,19 @@ def reise_dokumente(kunden_id: str, vorgang: str) -> str:
         return ""
 
 
+def _system_nachricht(prompt: str, is_agentur: bool) -> SystemMessage:
+    """Stabiler Kopf (bis vor den Kunden-Block) als eigener, gecachter Block."""
+    kopf = agent_base.system_prompt_template.split("{kunden_modus_block}")[0].format(
+        allgemeine_faqs=agent_base.allgemeine_faqs_agentur if is_agentur else agent_base.allgemeine_faqs
+    )
+    if not prompt.startswith(kopf):  # Template geändert: lieber ungecacht als falsch
+        return SystemMessage(content=prompt)
+    return SystemMessage(content=[
+        {"type": "text", "text": kopf, "cache_control": {"type": "ephemeral"}},
+        {"type": "text", "text": prompt[len(kopf):]},
+    ])
+
+
 def call_stream(
     messages: list,
     endpoint: str,
@@ -749,7 +762,7 @@ def call_stream(
 
     # Convert messages to LangChain format
     chat_history = [
-        SystemMessage(content=system_prompt)
+        _system_nachricht(system_prompt, is_agentur)
     ] + convert_messages_to_langchain(messages, gespeicherte_turns)
 
     # Initialize recommendation containers
@@ -900,7 +913,7 @@ def call_stream(
                 )
                 gespeicherte_turns = {}
                 chat_history = [
-                    SystemMessage(content=system_prompt)
+                    _system_nachricht(system_prompt, is_agentur)
                 ] + convert_messages_to_langchain(messages)
                 turn_basis = len(chat_history)
                 continue
