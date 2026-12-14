@@ -67,9 +67,9 @@ FAQ_EDIT_LIMIT = "300 per hour"
 # Treffer und Fehlschläge (503, Timeout) kosten kein Kontingent.
 PASSOLUTION_LIMITS = "30 per day"
 
-# Flask endpoint names of the auth routes, mapped to the module that owns each
-# one's bindings. A 429 on either must still clear that binding — see
-# _on_rate_limit. Was a bare string compared with ==; Agentur-Modus added a
+# Flask endpoint names of the auth routes, mapped to a getter for the auth
+# identity kind that owns each one's bindings (auth is imported lazily). A 429 on either must
+# still clear that binding — see _on_rate_limit. Was a bare string compared with ==; Agentur-Modus added a
 # second auth route with exactly the same requirement.
 #
 # Keys are ENDPOINT names, not view names: the agentur view is called
@@ -84,41 +84,34 @@ AUTH_ENDPOINT = "kunde_auth"
 AGENTUR_AUTH_ENDPOINT = "agentur_auth"
 
 AUTH_ENDPOINTS = {
-    AUTH_ENDPOINT: "kunden_auth",
-    AGENTUR_AUTH_ENDPOINT: "agentur_auth",
+    AUTH_ENDPOINT: lambda auth: auth.KUNDE,
+    AGENTUR_AUTH_ENDPOINT: lambda auth: auth.AGENTUR,
 }
 
 
 def _unbind_rate_limited_session(endpoint: str) -> None:
     """Drop the binding for a rate-limited auth request on ``endpoint``.
 
-    Imported lazily: the auth modules are only needed on this path, and a
+    Imported lazily: auth is only needed on this path, and a
     module-level import would be a needless cycle risk.
     """
-    module_name = AUTH_ENDPOINTS.get(endpoint)
-    if not module_name:
+    kind_of = AUTH_ENDPOINTS.get(endpoint)
+    if not kind_of:
         return
     try:
-        import importlib
-
-        auth = importlib.import_module(module_name)
+        import auth
 
         # Same reason as the view: get_json returns None for a text/plain body,
         # and losing the session_id here means the 429 silently fails open —
         # which is the exact hole this handler exists to close. Capped, because
         # this is the REJECTION path: it must stay cheaper than the work it is
         # refusing, or the limiter becomes the amplifier.
-        #
-        # coerce_json_body/read_capped_body live in kunden_auth and are shared;
-        # agentur_auth has no reason to duplicate them.
-        import kunden_auth
-
-        data = kunden_auth.coerce_json_body(
-            None, kunden_auth.read_capped_body(request)
+        data = auth.coerce_json_body(
+            None, auth.read_capped_body(request)
         )
         session_id = data.get("session_id")
         if isinstance(session_id, str):
-            auth.unbind(session_id)
+            auth.unbind(kind_of(auth), session_id)
     except Exception as exc:  # never let this break the rejection response
         print(f"Error unbinding rate-limited auth request: {exc}")
 

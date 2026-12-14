@@ -27,7 +27,7 @@ ordering. So an auth claims a generation up front and may only write its result
 if nothing superseded it. Newest auth wins, always.
 
 This store never logs. Every log line lives in the calling module, because only
-it knows which identity kind ("kunden_auth" / "agentur_auth") is being talked
+it knows which identity kind (auth.KUNDE / AGENTUR) is being talked
 about, and a shared line would either lie or need a label passed through six
 call sites.
 """

@@ -17,12 +17,12 @@ def test_agentur_request_detection():
     import app
 
     with app.app.test_request_context(
-        headers={"Origin": "https://agt.chamaeleon-reisen.de"}
+        headers={"Origin": "https://www.chamaeleon-reisen.de"}
     ):
         assert app.is_agentur_request("/Agentur")
 
     with app.app.test_request_context(
-        headers={"Referer": "https://agt.chamdev.tourone.de/Agentur/Buchungen"}
+        headers={"Referer": "https://www.chamaeleon-reisen.de/Agentur/Buchungen"}
     ):
         assert app.is_agentur_request("/Agentur/Buchungen")
 
@@ -33,19 +33,19 @@ def test_agentur_request_detection():
 
 
 def test_agentur_detection_current_url_fallback():
-    """Without Origin/Referer headers, the current_url payload field decides."""
+    """Allein der Pfad (current_url) entscheidet; agt.* gibt es nicht mehr."""
     import app
 
     with app.app.test_request_context():
-        assert app.is_agentur_request("https://agt.chamaeleon-reisen.de/Agentur")
+        assert app.is_agentur_request("/mein-reisebuero")
+        assert app.is_agentur_request("/mein-reisebuero/login")
 
-    # Second agentur host via Origin (only Referer was covered above)
+    # Eine alte agt-Origin macht aus einer Reiseseite keine Agentur-Anfrage.
     with app.app.test_request_context(
         headers={"Origin": "https://agt.chamdev.tourone.de"}
     ):
-        assert app.is_agentur_request("/")
+        assert not app.is_agentur_request("/")
 
-    # No headers, plain endpoint: not an agentur request
     with app.app.test_request_context():
         assert not app.is_agentur_request("/")
 
@@ -102,7 +102,6 @@ def test_chat_stream_threads_agentur_flag(monkeypatch):
     resp = client.post(
         "/chat/stream",
         json=payload,
-        headers={"Origin": "https://agt.chamaeleon-reisen.de"},
     )
     assert resp.status_code == 200
     assert "Hallo!" in resp.get_data(as_text=True)
@@ -206,7 +205,6 @@ def test_chat_stream_threads_page_content(monkeypatch):
     resp = client.post(
         "/chat/stream",
         json=payload,
-        headers={"Origin": "https://agt.chamdev.tourone.de"},
     )
     assert resp.status_code == 200
     assert "Buchungen" in received[0]
@@ -223,7 +221,6 @@ def test_chat_stream_threads_page_content(monkeypatch):
     resp = client.post(
         "/chat/stream",
         json=payload,
-        headers={"Origin": "https://agt.chamdev.tourone.de"},
     )
     assert resp.status_code == 200
 
@@ -307,7 +304,7 @@ def test_agentur_id_kommt_aus_der_bindung_nicht_aus_dem_body(monkeypatch):
     """
     import queue
 
-    import agentur_auth
+    import auth
     import app
 
     gesehen = []
@@ -315,7 +312,7 @@ def test_agentur_id_kommt_aus_der_bindung_nicht_aus_dem_body(monkeypatch):
     monkeypatch.setattr(app, "log_queue", queue.Queue())
 
     client = app.app.test_client()
-    agt_header = {"Origin": "https://agt.chamaeleon-reisen.de"}
+    agt_header = {"Origin": "https://www.chamaeleon-reisen.de"}
     payload = {
         "session_id": "agt-sid",
         "messages": [{"role": "user", "content": "Welche Buchungen haben wir?"}],
@@ -325,9 +322,9 @@ def test_agentur_id_kommt_aus_der_bindung_nicht_aus_dem_body(monkeypatch):
     }
 
     client.post("/chat/stream", json=payload, headers=agt_header)   # keine Bindung
-    agentur_auth.bind("agt-sid", "12345")
+    auth.bind(auth.AGENTUR, "agt-sid", "12345")
     client.post("/chat/stream", json=payload, headers=agt_header)   # gebunden
-    agentur_auth.unbind("agt-sid")
+    auth.unbind(auth.AGENTUR, "agt-sid")
 
     assert [a for _, a in gesehen] == ["", "12345"]
 
@@ -336,21 +333,20 @@ def test_kunden_und_agentur_modus_schliessen_sich_aus(monkeypatch):
     """Beide Bindungen auf einer session_id: es gilt genau die des Modus.
 
     Ohne den Guard bekäme ein Agentur-Counter zusätzlich das Kunden-Tool — zwei
-    Identitäten in einer Anfrage. Die getrennten Stores (test_agentur_auth) sind
+    Identitäten in einer Anfrage. Die getrennten Stores (auth.KUNDE/AGENTUR) sind
     die halbe Miete; erzwungen wird die Exklusivität aber hier in chat_stream.
     """
     import queue
 
-    import agentur_auth
+    import auth
     import app
-    import kunden_auth
 
     gesehen = []
     monkeypatch.setattr(app, "call_stream", _fake_stream(gesehen))
     monkeypatch.setattr(app, "log_queue", queue.Queue())
 
-    kunden_auth.bind("beide-sid", "999999")
-    agentur_auth.bind("beide-sid", "12345")
+    auth.bind(auth.KUNDE, "beide-sid", "999999")
+    auth.bind(auth.AGENTUR, "beide-sid", "12345")
 
     client = app.app.test_client()
     payload = {"session_id": "beide-sid", "messages": [{"role": "user", "content": "hi"}]}
@@ -358,12 +354,11 @@ def test_kunden_und_agentur_modus_schliessen_sich_aus(monkeypatch):
     client.post(
         "/chat/stream",
         json={**payload, "current_url": "/Agentur"},
-        headers={"Origin": "https://agt.chamaeleon-reisen.de"},
     )
     client.post("/chat/stream", json={**payload, "current_url": "/Afrika/Namibia"})
 
-    kunden_auth.unbind("beide-sid")
-    agentur_auth.unbind("beide-sid")
+    auth.unbind(auth.KUNDE, "beide-sid")
+    auth.unbind(auth.AGENTUR, "beide-sid")
 
     assert gesehen == [("", "12345"), ("999999", "")]
 

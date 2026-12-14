@@ -858,7 +858,7 @@ def month_detail(key: MonthKey, include_chats: bool = True) -> MonthDetail | Non
 # exposed chat statistics.
 #
 # It used to be far worse than that: the dashboard handed out `session_id`
-# values, and since Kunden-Modus auth (kunden_auth) `session_id` IS the bearer
+# values, and since Kunden-Modus auth (auth) `session_id` IS the bearer
 # token for a customer's Buchungen and Zahlstand — a forgotten env var meant
 # anyone on the internet could read live tokens and replay them against
 # /chat/stream. That is fixed: the token is no longer selected, stored or

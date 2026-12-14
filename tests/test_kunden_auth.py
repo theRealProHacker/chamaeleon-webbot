@@ -1,4 +1,4 @@
-"""Tests for Kunden-Modus auth (kunden_auth.py).
+"""Tests for Kunden-Modus auth (auth.py, kind KUNDE).
 
 ss.php is monkeypatched — no live requests. Deliberately never imports ``app``
 (importing it triggers live Supabase reads). Focus is the security-critical
@@ -14,7 +14,7 @@ import common as _  # noqa: F401  (adds repo root to sys.path)
 
 import time
 
-import kunden_auth as ka
+import auth as ta
 
 # --- fixtures ----------------------------------------------------------------
 
@@ -85,14 +85,14 @@ def _patch_get(monkeypatch, resp=None, exc=None, spy=None):
             raise exc
         return resp
 
-    monkeypatch.setattr(ka.requests, "get", fake_get)
+    monkeypatch.setattr(ta.requests, "get", fake_get)
 
 
 # --- extraction --------------------------------------------------------------
 
 
 def test_extract_picks_kundennr_not_id_or_hash():
-    kid = ka.extract_kundennr(DUMP_EINGELOGGT)
+    kid = ta.extract_id(ta.KUNDE, DUMP_EINGELOGGT)
     assert kid == "999999999"
     # never the internal address id or the password hash/salt
     assert kid != "100001"
@@ -101,7 +101,7 @@ def test_extract_picks_kundennr_not_id_or_hash():
 
 
 def test_extract_empty_dump_is_blank():
-    assert ka.extract_kundennr(DUMP_ANONYM) == ""
+    assert ta.extract_id(ta.KUNDE, DUMP_ANONYM) == ""
 
 
 def test_extract_blank_for_a_populated_anonymous_session():
@@ -111,11 +111,11 @@ def test_extract_blank_for_a_populated_anonymous_session():
     that has browsed carries ~175 server-set keys. Fail-closed has to hold for
     both, and this one also exercises the nested sub-array.
     """
-    assert ka.extract_kundennr(DUMP_ANONYM_BROWSING) == ""
+    assert ta.extract_id(ta.KUNDE, DUMP_ANONYM_BROWSING) == ""
 
 
 def test_extract_garbage_is_blank():
-    assert ka.extract_kundennr("nonsense without the key") == ""
+    assert ta.extract_id(ta.KUNDE, "nonsense without the key") == ""
 
 
 def test_extract_rejects_ambiguous_dump():
@@ -129,7 +129,7 @@ def test_extract_rejects_ambiguous_dump():
         "    [LIC_RECHTE] => 1",
         "    [LIC_RECHTE] => 1\n    [SESSION_ADRKUNDENNR] => 111111",
     )
-    assert ka.extract_kundennr(shadowed) == ""
+    assert ta.extract_id(ta.KUNDE, shadowed) == ""
 
 
 # --- verify (fail closed) ----------------------------------------------------
@@ -137,14 +137,14 @@ def test_extract_rejects_ambiguous_dump():
 
 def test_verify_returns_kundennr_when_logged_in(monkeypatch):
     _patch_get(monkeypatch, resp=_FakeResp(DUMP_EINGELOGGT))
-    assert ka.verify_meinchamaeleon_session(SID) == "999999999"
+    assert ta.verify_session(ta.KUNDE, SID) == "999999999"
 
 
 def test_verify_forwards_token_as_cookie_with_browser_ua(monkeypatch):
     """The token rides as a PHPSESSID cookie; the UA must not say python-requests."""
     spy = {}
     _patch_get(monkeypatch, resp=_FakeResp(DUMP_EINGELOGGT), spy=spy)
-    ka.verify_meinchamaeleon_session(SID)
+    ta.verify_session(ta.KUNDE, SID)
     assert spy["cookies"] == {"PHPSESSID": SID}
     assert "Mozilla" in spy["headers"]["User-Agent"]
     # Never follow redirects: a dict-passed cookie gets domain="", which matches
@@ -153,7 +153,7 @@ def test_verify_forwards_token_as_cookie_with_browser_ua(monkeypatch):
     assert spy["allow_redirects"] is False
 
     # A forwarded customer UA wins (needed if the PHP session is UA-bound).
-    ka.verify_meinchamaeleon_session(SID, "CustomerBrowser/1.0")
+    ta.verify_session(ta.KUNDE, SID, "CustomerBrowser/1.0")
     assert spy["headers"]["User-Agent"] == "CustomerBrowser/1.0"
 
 
@@ -165,26 +165,26 @@ def test_verify_rejects_malformed_token_without_calling_ss(monkeypatch):
         called["n"] += 1
         return _FakeResp(DUMP_EINGELOGGT)
 
-    monkeypatch.setattr(ka.requests, "get", fake_get)
+    monkeypatch.setattr(ta.requests, "get", fake_get)
 
     for bad in ("", "short", "bad\r\nInjected: header", "has spaces here!!", None, 123):
-        assert ka.verify_meinchamaeleon_session(bad) is None
+        assert ta.verify_session(ta.KUNDE, bad) is None
     assert called["n"] == 0
 
 
 def test_verify_none_when_anonymous(monkeypatch):
     _patch_get(monkeypatch, resp=_FakeResp(DUMP_ANONYM))
-    assert ka.verify_meinchamaeleon_session(SID) is None
+    assert ta.verify_session(ta.KUNDE, SID) is None
 
 
 def test_verify_none_on_non_200(monkeypatch):
     _patch_get(monkeypatch, resp=_FakeResp(DUMP_EINGELOGGT, status=500))
-    assert ka.verify_meinchamaeleon_session(SID) is None
+    assert ta.verify_session(ta.KUNDE, SID) is None
 
 
 def test_verify_none_on_exception(monkeypatch):
     _patch_get(monkeypatch, exc=RuntimeError("boom"))
-    assert ka.verify_meinchamaeleon_session(SID) is None
+    assert ta.verify_session(ta.KUNDE, SID) is None
 
 
 # --- which ss.php (origin → host map) ----------------------------------------
@@ -194,8 +194,8 @@ def test_verify_defaults_to_production_ss_php(monkeypatch):
     """No origin at all → production. This is the pre-map behaviour, unchanged."""
     spy = {}
     _patch_get(monkeypatch, resp=_FakeResp(DUMP_EINGELOGGT), spy=spy)
-    ka.verify_meinchamaeleon_session(SID)
-    assert spy["url"] == ka.SS_URL
+    ta.verify_session(ta.KUNDE, SID)
+    assert spy["url"] == ta.SS_URL
 
 
 def test_verify_uses_the_dev_ss_php_for_the_dev_origin(monkeypatch):
@@ -208,7 +208,7 @@ def test_verify_uses_the_dev_ss_php_for_the_dev_origin(monkeypatch):
     """
     spy = {}
     _patch_get(monkeypatch, resp=_FakeResp(DUMP_EINGELOGGT), spy=spy)
-    kid = ka.verify_meinchamaeleon_session(
+    kid = ta.verify_session(ta.KUNDE, 
         SID, "", "https://leon.chamdev.tourone.de"
     )
     assert spy["url"] == "https://leon.chamdev.tourone.de/ss.php"
@@ -235,14 +235,14 @@ def test_unknown_origin_verifies_against_production(monkeypatch):
         123,
         ["https://leon.chamdev.tourone.de"],
     ):
-        ka.verify_meinchamaeleon_session(SID, "", rogue)
-        assert spy["url"] == ka.SS_URL, rogue
+        ta.verify_session(ta.KUNDE, SID, "", rogue)
+        assert spy["url"] == ta.SS_URL, rogue
 
 
 def test_ss_url_map_is_https_only():
     """The token is password-grade — no mapping may put it on an http hop."""
-    assert ka.SS_URLS, "map must not be empty"
-    for origin, url in ka.SS_URLS.items():
+    assert ta.SS_URLS, "map must not be empty"
+    for origin, url in ta.SS_URLS.items():
         assert origin.startswith("https://"), origin
         assert url.startswith("https://"), url
         assert url.endswith("/ss.php"), url
@@ -250,13 +250,13 @@ def test_ss_url_map_is_https_only():
 
 def test_bare_domain_maps_to_www_directly():
     """chamaeleon-reisen.de 301s to www, and the replay refuses redirects."""
-    assert ka.ss_url_for_origin("https://chamaeleon-reisen.de") == ka.SS_URL
+    assert ta.ss_url_for_origin(ta.KUNDE, "https://chamaeleon-reisen.de") == ta.SS_URL
 
 
 def test_agentur_origins_are_not_in_the_map():
     """Agentur- and Kunden-Modus are mutually exclusive, so a binding made from
     an agentur origin could never be read. Absent on purpose, not by oversight."""
-    for origin in ka.SS_URLS:
+    for origin in ta.SS_URLS:
         assert "agt." not in origin, origin
 
 
@@ -264,53 +264,53 @@ def test_authenticate_passes_the_origin_to_verify(monkeypatch):
     """The wiring, not just the helper: the route's Origin must reach the map."""
     spy = {}
     _patch_get(monkeypatch, resp=_FakeResp(DUMP_EINGELOGGT), spy=spy)
-    ka.unbind("s-origin")
-    authenticated, sid = ka.authenticate(
+    ta.unbind(ta.KUNDE, "s-origin")
+    authenticated, sid = ta.authenticate(ta.KUNDE, 
         {"session_id": "s-origin", "phpsessid": SID},
         "",
         "https://leon.chamdev.tourone.de",
     )
     assert spy["url"] == "https://leon.chamdev.tourone.de/ss.php"
     assert (authenticated, sid) == (True, "s-origin")
-    assert ka.resolve("s-origin") == "999999999"
-    ka.unbind("s-origin")
+    assert ta.resolve(ta.KUNDE, "s-origin") == "999999999"
+    ta.unbind(ta.KUNDE, "s-origin")
 
 
 # --- binding (session_id as bearer token) ------------------------------------
 
 
 def test_bind_and_resolve_roundtrip():
-    ka.bind("sess-abc", "999999999")
-    assert ka.resolve("sess-abc") == "999999999"
+    ta.bind(ta.KUNDE, "sess-abc", "999999999")
+    assert ta.resolve(ta.KUNDE, "sess-abc") == "999999999"
 
 
 def test_resolve_unknown_session_is_none():
-    assert ka.resolve("never-bound-xyz") is None
+    assert ta.resolve(ta.KUNDE, "never-bound-xyz") is None
 
 
 def test_resolve_empty_session_is_none():
-    assert ka.resolve("") is None
+    assert ta.resolve(ta.KUNDE, "") is None
 
 
 def test_bind_ignores_empty_inputs():
-    ka.bind("", "999999999")
-    ka.bind("sess-empty-kid", "")
-    assert ka.resolve("sess-empty-kid") is None
+    ta.bind(ta.KUNDE, "", "999999999")
+    ta.bind(ta.KUNDE, "sess-empty-kid", "")
+    assert ta.resolve(ta.KUNDE, "sess-empty-kid") is None
 
 
 def test_resolve_drops_expired_binding():
     # Write an already-expired entry directly, then resolve must evict + return None.
-    ka._bindings["sess-old"] = ("999999999", time.time() - 1)
-    assert ka.resolve("sess-old") is None
-    assert "sess-old" not in ka._bindings
+    ta.KUNDE["store"]["bindings"]["sess-old"] = ("999999999", time.time() - 1)
+    assert ta.resolve(ta.KUNDE, "sess-old") is None
+    assert "sess-old" not in ta.KUNDE["store"]["bindings"]
 
 
 def test_unbind_is_idempotent():
-    ka.bind("sess-unbind", "999999999")
-    ka.unbind("sess-unbind")
-    ka.unbind("sess-unbind")  # again: must not raise
-    ka.unbind("")
-    assert ka.resolve("sess-unbind") is None
+    ta.bind(ta.KUNDE, "sess-unbind", "999999999")
+    ta.unbind(ta.KUNDE, "sess-unbind")
+    ta.unbind(ta.KUNDE, "sess-unbind")  # again: must not raise
+    ta.unbind(ta.KUNDE, "")
+    assert ta.resolve(ta.KUNDE, "sess-unbind") is None
 
 
 def test_failed_reauth_does_not_keep_previous_customer(monkeypatch):
@@ -325,15 +325,15 @@ def test_failed_reauth_does_not_keep_previous_customer(monkeypatch):
     importing app (that triggers live Supabase reads). Catches a broken unbind();
     would not catch someone deleting the unbind() CALL from app.py.
     """
-    ka.bind("shared-browser", "999999999")
+    ta.bind(ta.KUNDE, "shared-browser", "999999999")
     _patch_get(monkeypatch, resp=_FakeResp(DUMP_ANONYM))
 
-    ka.unbind("shared-browser")
-    kunden_id = ka.verify_meinchamaeleon_session(SID)
+    ta.unbind(ta.KUNDE, "shared-browser")
+    kunden_id = ta.verify_session(ta.KUNDE, SID)
     if kunden_id:
-        ka.bind("shared-browser", kunden_id)
+        ta.bind(ta.KUNDE, "shared-browser", kunden_id)
 
-    assert ka.resolve("shared-browser") is None
+    assert ta.resolve(ta.KUNDE, "shared-browser") is None
 
 
 def test_extract_ignores_a_nested_key():
@@ -352,7 +352,7 @@ def test_extract_ignores_a_nested_key():
     [COOKIE_OK] => 1
 )
 </pre>"""
-    assert ka.extract_kundennr(nested) == ""
+    assert ta.extract_id(ta.KUNDE, nested) == ""
 
 
 def test_extract_ignores_an_unindented_injected_key():
@@ -369,7 +369,7 @@ def test_extract_ignores_an_unindented_injected_key():
 [SESSION_ADRKUNDENNR] => 999999999
 )
 </pre>"""
-    assert ka.extract_kundennr(hostile) == ""
+    assert ta.extract_id(ta.KUNDE, hostile) == ""
 
 
 def test_authenticate_runs_the_sequence_in_the_safe_order(monkeypatch):
@@ -377,33 +377,33 @@ def test_authenticate_runs_the_sequence_in_the_safe_order(monkeypatch):
 
     A mutation run showed the view could clear the binding *after* ss.php, or
     call bind() instead of commit_auth, with every test still green — nothing
-    exercised app.py. kunden_auth.authenticate now owns the order.
+    exercised app.py. auth.authenticate now owns the order.
     """
-    ka.bind("order-check", "999999999")
+    ta.bind(ta.KUNDE, "order-check", "999999999")
     _patch_get(monkeypatch, resp=_FakeResp(DUMP_ANONYM))
 
     # Anonymous re-auth: the previous customer must be gone, not merely not-added.
     body = {"session_id": "order-check", "phpsessid": SID}
-    authenticated, session_id = ka.authenticate(body)
+    authenticated, session_id = ta.authenticate(ta.KUNDE, body)
     assert authenticated is False
     assert session_id == "order-check"
-    assert ka.resolve("order-check") is None
+    assert ta.resolve(ta.KUNDE, "order-check") is None
 
     # Logged in: binds.
     _patch_get(monkeypatch, resp=_FakeResp(DUMP_EINGELOGGT))
-    authenticated, _ = ka.authenticate(body)
+    authenticated, _ = ta.authenticate(ta.KUNDE, body)
     assert authenticated is True
-    assert ka.resolve("order-check") == "999999999"
+    assert ta.resolve(ta.KUNDE, "order-check") == "999999999"
 
     # A missing/malformed phpsessid is the documented way to log OUT, and it must
     # still clear the binding rather than leave the last customer in place.
-    authenticated, _ = ka.authenticate({"session_id": "order-check"})
+    authenticated, _ = ta.authenticate(ta.KUNDE, {"session_id": "order-check"})
     assert authenticated is False
-    assert ka.resolve("order-check") is None
+    assert ta.resolve(ta.KUNDE, "order-check") is None
 
     # No usable session_id -> caller 400s, and nothing was touched.
     for body in ({}, {"session_id": ""}, {"session_id": 123}, {"session_id": None}):
-        assert ka.authenticate(body) == (False, None)
+        assert ta.authenticate(ta.KUNDE, body) == (False, None)
 
 
 def test_binding_is_cleared_before_ss_php_is_called(monkeypatch):
@@ -418,19 +418,19 @@ def test_binding_is_cleared_before_ss_php_is_called(monkeypatch):
     """
     seen = {}
 
-    def spy_verify(phpsessid, user_agent="", origin=""):
-        seen["binding_during_verify"] = ka.resolve("clear-first")
+    def spy_verify(kind, phpsessid, user_agent="", origin=""):
+        seen["binding_during_verify"] = ta.resolve(ta.KUNDE, "clear-first")
         return "999999999"
 
-    monkeypatch.setattr(ka, "verify_meinchamaeleon_session", spy_verify)
-    ka.bind("clear-first", "111111")
+    monkeypatch.setattr(ta, "verify_session", spy_verify)
+    ta.bind(ta.KUNDE, "clear-first", "111111")
 
-    ka.authenticate({"session_id": "clear-first", "phpsessid": SID})
+    ta.authenticate(ta.KUNDE, {"session_id": "clear-first", "phpsessid": SID})
 
     assert seen["binding_during_verify"] is None, (
         "the previous customer was still bound while ss.php was being called"
     )
-    assert ka.resolve("clear-first") == "999999999"
+    assert ta.resolve(ta.KUNDE, "clear-first") == "999999999"
 
 
 def test_authenticate_settles_the_inflight_entry_even_if_verify_raises(monkeypatch):
@@ -439,12 +439,12 @@ def test_authenticate_settles_the_inflight_entry_even_if_verify_raises(monkeypat
     def boom(*a, **kw):
         raise RuntimeError("greenlet died")
 
-    monkeypatch.setattr(ka, "verify_meinchamaeleon_session", boom)
+    monkeypatch.setattr(ta, "verify_session", boom)
     try:
-        ka.authenticate({"session_id": "inflight-leak"})
+        ta.authenticate(ta.KUNDE, {"session_id": "inflight-leak"})
     except RuntimeError:
         pass
-    assert "inflight-leak" not in ka._inflight
+    assert "inflight-leak" not in ta.KUNDE["store"]["inflight"]
 
 
 def test_read_capped_body_refuses_an_oversized_body():
@@ -466,18 +466,18 @@ def test_read_capped_body_refuses_an_oversized_body():
             return io.BytesIO(self._payload)
 
     small = b'{"session_id": "s"}'
-    assert ka.read_capped_body(_Req(small)) == small.decode()
+    assert ta.read_capped_body(_Req(small)) == small.decode()
     # declared oversize -> not read at all
-    assert ka.read_capped_body(_Req(b"x" * (ka.AUTH_BODY_MAX_BYTES + 1))) == ""
+    assert ta.read_capped_body(_Req(b"x" * (ta.AUTH_BODY_MAX_BYTES + 1))) == ""
     # chunked (no content_length) -> bounded by the read itself
-    big = _Req(b"x" * (ka.AUTH_BODY_MAX_BYTES + 1), declare_length=False)
-    assert ka.read_capped_body(big) == ""
+    big = _Req(b"x" * (ta.AUTH_BODY_MAX_BYTES + 1), declare_length=False)
+    assert ta.read_capped_body(big) == ""
 
 
 def test_coerce_json_body_recovers_form_encodings():
     """sendBeacon/URLSearchParams post form-encoded; losing session_id there
     would 400 before the unbind and leave the previous customer bound."""
-    assert ka.coerce_json_body(None, "session_id=S1&phpsessid=abc") == {
+    assert ta.coerce_json_body(None, "session_id=S1&phpsessid=abc") == {
         "session_id": "S1",
         "phpsessid": "abc",
     }
@@ -497,28 +497,28 @@ def test_superseded_auth_cannot_resurrect_the_previous_customer():
     and Zahlstand. The generation token makes the newest auth win instead.
     """
     sid = "shared-browser-race"
-    gen_a = ka.begin_auth(sid)
-    gen_b = ka.begin_auth(sid)
+    gen_a = ta.begin_auth(ta.KUNDE, sid)
+    gen_b = ta.begin_auth(ta.KUNDE, sid)
 
-    assert ka.commit_auth(sid, "", gen_b) is True  # B: anonymous, nothing bound
-    assert ka.commit_auth(sid, "111111", gen_a) is False  # A: too late, discarded
-    assert ka.resolve(sid) is None
+    assert ta.commit_auth(ta.KUNDE, sid, "", gen_b) is True  # B: anonymous, nothing bound
+    assert ta.commit_auth(ta.KUNDE, sid, "111111", gen_a) is False  # A: too late, discarded
+    assert ta.resolve(ta.KUNDE, sid) is None
 
 
 def test_unbind_cancels_an_auth_in_flight():
     """A 429 (or any unbind) must also void an auth still waiting on ss.php."""
     sid = "nat-victim-race"
-    gen = ka.begin_auth(sid)
-    ka.unbind(sid)  # rate_limit._on_rate_limit path — the view never runs
-    assert ka.commit_auth(sid, "999999999", gen) is False
-    assert ka.resolve(sid) is None
+    gen = ta.begin_auth(ta.KUNDE, sid)
+    ta.unbind(ta.KUNDE, sid)  # rate_limit._on_rate_limit path — the view never runs
+    assert ta.commit_auth(ta.KUNDE, sid, "999999999", gen) is False
+    assert ta.resolve(ta.KUNDE, sid) is None
 
 
 def test_begin_auth_clears_the_binding_immediately():
     """Not only on commit: the clear has to happen before ss.php is called."""
-    ka.bind("sess-begin", "999999999")
-    ka.begin_auth("sess-begin")
-    assert ka.resolve("sess-begin") is None
+    ta.bind(ta.KUNDE, "sess-begin", "999999999")
+    ta.begin_auth(ta.KUNDE, "sess-begin")
+    assert ta.resolve(ta.KUNDE, "sess-begin") is None
 
 
 def test_extract_rejects_values_that_are_not_kundennummern():
@@ -530,9 +530,9 @@ def test_extract_rejects_values_that_are_not_kundennummern():
     """
     for bad in ("Array", "0", "abc", "K"):
         dump = DUMP_EINGELOGGT.replace("999999999", bad)
-        assert ka.extract_kundennr(dump) == "", bad
+        assert ta.extract_id(ta.KUNDE, dump) == "", bad
     # the real shape still works
-    assert ka.extract_kundennr(DUMP_EINGELOGGT) == "999999999"
+    assert ta.extract_id(ta.KUNDE, DUMP_EINGELOGGT) == "999999999"
 
 
 def test_phpsessid_regex_rejects_a_trailing_newline(monkeypatch):
@@ -548,9 +548,9 @@ def test_phpsessid_regex_rejects_a_trailing_newline(monkeypatch):
         called["n"] += 1
         return _FakeResp(DUMP_EINGELOGGT)
 
-    monkeypatch.setattr(ka.requests, "get", fake_get)
+    monkeypatch.setattr(ta.requests, "get", fake_get)
 
-    assert ka.verify_meinchamaeleon_session(SID + "\n") is None
+    assert ta.verify_session(ta.KUNDE, SID + "\n") is None
     assert called["n"] == 0
 
 
@@ -561,11 +561,11 @@ def test_coerce_json_body_recovers_a_text_plain_body():
     would 400 before clearing the binding and leave the previous customer bound —
     a Content-Type header must never be a security control.
     """
-    assert ka.coerce_json_body({"session_id": "s"}, "") == {"session_id": "s"}
-    assert ka.coerce_json_body(None, '{"session_id": "s"}') == {"session_id": "s"}
+    assert ta.coerce_json_body({"session_id": "s"}, "") == {"session_id": "s"}
+    assert ta.coerce_json_body(None, '{"session_id": "s"}') == {"session_id": "s"}
     # top-level non-objects would make .get() raise an unauthenticated 500
     for hostile in ("[1,2]", '"hello"', "123", "not json at all", ""):
-        assert ka.coerce_json_body(None, hostile) == {}
+        assert ta.coerce_json_body(None, hostile) == {}
 
 
 def test_rate_limited_auth_still_clears_the_binding(monkeypatch):
@@ -602,7 +602,7 @@ def test_rate_limited_auth_still_clears_the_binding(monkeypatch):
 
     assert kunde_auth.__name__ == rate_limit.AUTH_ENDPOINT
 
-    ka.bind("nat-victim", "123456")
+    ta.bind(ta.KUNDE, "nat-victim", "123456")
     client = app.test_client()
     client.post("/kunde/auth", json={"session_id": "burn"})  # uses up the budget
     resp = client.post("/kunde/auth", json={"session_id": "nat-victim"})
@@ -611,17 +611,17 @@ def test_rate_limited_auth_still_clears_the_binding(monkeypatch):
     assert resp.mimetype == "application/json"
     assert json.loads(resp.data) == {"authenticated": False}
     # the whole point: the binding is gone even though the view never ran
-    assert ka.resolve("nat-victim") is None
+    assert ta.resolve(ta.KUNDE, "nat-victim") is None
 
     # ...and it must still hold when the widget posts JSON as text/plain (the
     # usual way to dodge the CORS preflight). get_json returns None there, so
     # without coerce_json_body the 429 handler loses the session_id and the
     # rejection silently fails OPEN — the exact hole this handler exists to close.
-    ka.bind("nat-victim-textplain", "123456")
+    ta.bind(ta.KUNDE, "nat-victim-textplain", "123456")
     resp = client.post(
         "/kunde/auth",
         data=json.dumps({"session_id": "nat-victim-textplain"}),
         content_type="text/plain;charset=UTF-8",
     )
     assert resp.status_code == 429
-    assert ka.resolve("nat-victim-textplain") is None
+    assert ta.resolve(ta.KUNDE, "nat-victim-textplain") is None

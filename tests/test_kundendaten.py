@@ -1103,9 +1103,11 @@ def _auth_client(monkeypatch, resolve):
     import app as app_modul
 
     monkeypatch.setattr(
-        app_modul.kunden_auth, "authenticate", lambda *args: (True, "sid")
+        app_modul.auth, "authenticate", lambda *args: (True, "sid")
     )
-    monkeypatch.setattr(app_modul.kunden_auth, "resolve", resolve)
+    monkeypatch.setattr(
+        app_modul.auth, "resolve", lambda kind, sid: resolve(sid)
+    )
     return app_modul.app.test_client()
 
 
@@ -1160,10 +1162,10 @@ def test_gescheiterte_anmeldung_waermt_nicht(monkeypatch):
 
     gerufen = []
     monkeypatch.setattr(
-        app_modul.kunden_auth, "authenticate", lambda *args: (False, "sid")
+        app_modul.auth, "authenticate", lambda *args: (False, "sid")
     )
     monkeypatch.setattr(
-        app_modul.kunden_auth, "resolve", lambda sid: gerufen.append(sid)
+        app_modul.auth, "resolve", lambda kind, sid: gerufen.append(sid)
     )
     antwort = app_modul.app.test_client().post(
         "/kunde/auth", json={"session_id": "sid"}

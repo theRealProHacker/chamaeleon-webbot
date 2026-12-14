@@ -44,7 +44,7 @@ a second service, a bare local run) needs it set.
 | `app.py` | Flask app: `/chat/stream` (SSE), `/kunde/auth`, dashboard/admin routes, site catch-all proxy |
 | `agent.py` / `agent_base.py` | LangGraph agent, tools, system prompt |
 | `kundendaten.py` | TourOne customer data: `buchungen_tool` (closure-bound), field whitelist |
-| `kunden_auth.py` | Kunden-Modus auth: verify `ss.php` session → bind Kundennummer to `session_id` |
+| `auth.py` | Kunden-/Agentur-Modus auth: verify `ss.php` session → bind Kunden-/Agenturnummer to `session_id` |
 | `rate_limit.py` | flask-limiter wiring, per-endpoint rejection rendering |
 | `db_logging.py` | Supabase chat logging |
 | `travel_index.py`, `sitemap_sync.py`, `sitemap_store.py` | trip/termine index and sitemap |
@@ -57,14 +57,14 @@ a second service, a bare local run) needs it set.
 
 - **`docs/kunden-auth-spec.md`** — Kunden-Modus auth. **Authoritative**: status,
   remaining work and owners, widget contract, go-live order, accepted risks.
-  Read this before touching `kunden_auth.py`, `/kunde/auth` or the widget.
+  Read this before touching `auth.py`, `/kunde/auth` or the widget.
 - `docs/kunden-auth-plan.md` — history and rationale for the above (why v1
   failed, review findings, the entropy measurement). Not instructions.
 - **`docs/agentur-modus-plan.md`** — Agentur-Modus (verified Reiseprofi identity
   + agency booking data). **Authoritative** for that feature: measured TourOne
   agency API contract, whitelist, structural guarantees, milestones, open
   questions. The session key was found on 2026-07-31 (`SESSION_AGTNR`); the
-  server half M1–M4 is implemented (`agentur_auth.py`, `agenturdaten.py`,
+  server half M1–M4 is implemented (`auth.py`, `agenturdaten.py`,
   `POST /agentur/auth`). **The transport is proven end to end for the agt hosts**
   — C1(agt) 2026-08-03 (the agt `PHPSESSID` is readable from `document.cookie`)
   and C2(agt) 2026-08-04 (an agt session replays from Railway's egress) — so the

@@ -1,6 +1,5 @@
 import json
 import os
-import re
 import threading
 import time
 import traceback
@@ -15,8 +14,7 @@ from agent import call_stream
 from agent_base import _vrrvorgang_from_url, markdownify_page_html
 import kundendaten
 from kundendaten import filter_new_tool_calls
-import agentur_auth
-import kunden_auth
+import auth
 import chat_segments
 import dashboard
 import quality_job
@@ -37,8 +35,6 @@ CORS(
         "https://chamdev.tourone.de",
         "https://chamaeleon-reisen.de",
         "https://www.chamaeleon-reisen.de",
-        "https://agt.chamaeleon-reisen.de",
-        "https://agt.chamdev.tourone.de",
         "https://leon.chamdev.tourone.de",
         "https://to3-abnahme.tourone.de",
         # Allow HTTP for development
@@ -47,8 +43,6 @@ CORS(
         "http://chamdev.tourone.de",
         "http://chamaeleon-reisen.de",
         "http://www.chamaeleon-reisen.de",
-        "http://agt.chamaeleon-reisen.de",
-        "http://agt.chamdev.tourone.de",
         "http://leon.chamdev.tourone.de",
     ],
 )
@@ -58,32 +52,16 @@ CORS(
 limiter = rate_limit.init_app(app)
 
 
-# Requests from the Reisebüro subdomains get the Agenturbereich knowledge base
-# injected into the system prompt. The widget posts cross-origin, so the
-# browser sends the Origin header; Referer and current_url are fallbacks.
+# Seiten unter /Agentur und seit 01.12.2026 /mein-reisebuero (Login, Buchungen)
+# bekommen die Agenturbereich-Wissensbasis; agt.* gibt es nicht mehr. Die Login-
+# Seite liegt dort auch, und wer sich nicht einloggen kann, ist genau dort.
 #
-# This is content-selection, NOT auth: all three signals are client-controlled
-# and spoofable with curl, so faqs/agentur.md must only ever contain generic
-# Reisebüro-Infos — never per-agency, bank, or contract data. If that is ever
-# needed, gate on a server-verified agency login instead of headers.
-# Matching is deliberately loose substring: a false positive is harmless, a
-# missed agt request is worse. These hosts also appear in the CORS origins
-# list above — keep both in sync.
-AGENTUR_HOSTS = ("agt.chamaeleon-reisen.de", "agt.chamdev.tourone.de")
-
-
+# This is content-selection, NOT auth: current_url is client-controlled and
+# spoofable with curl, so faqs/agentur.md must only ever contain generic
+# Reisebüro-Infos — never per-agency, bank, or contract data. Agency data is
+# gated on a verified identity (Token oder ss.php-Bindung), not on this.
 def is_agentur_request(endpoint: str) -> bool:
-    candidates = (
-        request.headers.get("Origin", ""),
-        request.headers.get("Referer", ""),
-        endpoint,
-    )
-    # Die Login-Seite liegt auch auf www, und wer sich nicht einloggen kann, ist
-    # genau dort: Seiten unter /Agentur und seit 01.12.2026 /mein-reisebuero
-    # (Login, Buchungen; agt.* leitet dorthin um) bekommen dieselbe Wissensbasis.
-    return re.match(r"/(agentur|mein-reisebuero)(/|$)", endpoint, re.IGNORECASE) is not None or any(
-        host in value for value in candidates for host in AGENTUR_HOSTS
-    )
+    return chat_segments.segment_of_url(endpoint) == "agentur"
 
 
 # --- Streaming Chatbot API Endpoint ---
@@ -96,14 +74,7 @@ def chat_stream():
     endpoint = data.get("current_url", "/")
     if not isinstance(endpoint, str):
         endpoint = "/"
-    # Normalised BEFORE it reaches the model or the database: the widget has
-    # sent both absolute urls and bare paths, and the dashboard groups on this
-    # value. Normalising at the boundary means the path parsing downstream only
-    # ever has to handle one shape (and only for rows written before this).
-    # Die Buchungsnummer der geöffneten MeinChamäleon-Reise steht nur in der
-    # Query, und die wirft normalize_url weg (2026-09-29: ohne sie baute Leon
-    # /MeinChamaeleon/Reise#unterlagen ohne Nummer). Der Agent bekommt sie
-    # zurück, Log und Dashboard weiter nur den Pfad.
+
     seiten_vorgang = _vrrvorgang_from_url(endpoint)
     endpoint = chat_segments.normalize_url(endpoint) or "/"
     agent_endpoint = (
@@ -112,37 +83,24 @@ def chat_stream():
     kundenberater_name = data.get("kundenberater_name", "")
     kundenberater_telefon = data.get("kundenberater_telefon", "")
     # Must be read here: the request context is gone inside the generator.
+
     is_agentur = is_agentur_request(endpoint)
-    # Agentur pages are behind a login and unreachable for the server-side
-    # website tool, so the widget scrapes and sends the page HTML instead.
-    # Only honored on agentur requests; markdownify_page_html caps the
-    # client-controlled input and never raises.
+
     page_content = ""
     if is_agentur:
         page_content = markdownify_page_html(data.get("page_html", ""))
-    # Kunden-Modus: die kunden_id kommt NICHT mehr aus dem Body (das war
-    # client-asserted und spoofbar), sondern aus der serverseitig verifizierten
-    # Bindung, die POST /kunde/auth via ss.php angelegt hat. session_id ist der
-    # Auth-Token. Ein im Body mitgeschickter kunden_id-Wert wird ignoriert. Bei
-    # Agentur-Requests gewinnt der Agentur-Modus (Modi bleiben exklusiv).
+
     if not messages:
         return abort(400, "No messages provided")
 
     if not session_id or not isinstance(session_id, str):
         return abort(400, "No session_id provided")
 
-    # Erst NACH der Typprüfung: resolve() schlägt sonst mit TypeError (500) auf
-    # einem unhashbaren session_id aus dem Body auf (JSON-Objekt/-Array).
-    kunden_id = "" if is_agentur else (kunden_auth.resolve(session_id) or "")
-    # Die Agenturnummer kommt — wie die kunden_id — NUR aus der serverseitig
-    # verifizierten Bindung, nie aus dem Body. is_agentur allein ist bloß ein
-    # Header-Spiegel und beweist gar nichts; er entscheidet nur über den
-    # Prompt-Modus. Erst diese Bindung schaltet die Buchungsdaten frei.
-    agentur_id = (agentur_auth.resolve(session_id) or "") if is_agentur else ""
+    # ids from auth: Vorrangregel Token vor Bindung in auth.identity_from.
+    kind = auth.AGENTUR if is_agentur else auth.KUNDE
+    identity = auth.identity_from(kind, data.get("token"), session_id)
+    kunden_id, agentur_id = ("", identity) if is_agentur else (identity, "")
 
-    # The segment the dashboard counts this chat under. Derived here, from the
-    # server-verified bindings, rather than in the dashboard from the
-    # client-sent url — see chat_segments.segment_from_context.
     segment = chat_segments.segment_from_context(endpoint, kunden_id, agentur_id)
 
     messages = messages[:]
@@ -286,7 +244,7 @@ def _vorwaermen_buchungen(session_id: str) -> None:
 
     def hole():
         try:
-            kunden_id = kunden_auth.resolve(session_id) or ""
+            kunden_id = auth.resolve(auth.KUNDE, session_id) or ""
             if kunden_id:
                 # Absichtlich die private Funktion: gewärmt werden sollen genau
                 # die Cache-Einträge, die der Prompt-Bau später liest — Hop 1
@@ -322,22 +280,11 @@ def kunde_auth():
     Browser, gleiche gespeicherte session_id). Rate-limited wie /chat/stream,
     ss.php ist ein externes Orakel.
     """
-    # NICHT request.get_json(): das liefert bei jedem Nicht-JSON-Content-Type
-    # None, und ein fetch() ohne expliziten Header schickt text/plain. Ginge
-    # dabei die session_id verloren, würden wir mit 400 aussteigen BEVOR die
-    # Bindung gelöscht ist — der vorherige Kunde bliebe gebunden. Ein Header darf
-    # keine Sicherheitsfunktion haben. read_capped_body deckelt das Ganze, damit
-    # daraus kein Speicher-DoS wird (siehe dort).
-    data = kunden_auth.coerce_json_body(None, kunden_auth.read_capped_body(request))
-    # Die gesamte Reihenfolge (löschen → prüfen → nur committen, wenn nichts
-    # dazwischenkam) liegt bewusst in kunden_auth.authenticate: sie IST die
-    # Sicherheitseigenschaft dieses Endpunkts und ist dort testbar, ohne app zu
-    # importieren (das löst Live-Supabase-Reads aus).
-    # Origin entscheidet, gegen WELCHES ss.php der Token eingespielt wird: eine
-    # PHP-Session existiert nur im Store ihres eigenen Hosts, ein PHPSESSID vom
-    # Dev-Host ist für Produktion bedeutungslos (kunden_auth.SS_URLS). Der Header
-    # ist client-kontrolliert und deshalb dort nur ein Tabellen-Key, nie die URL.
-    authenticated, session_id = kunden_auth.authenticate(
+
+    data = auth.coerce_json_body(None, auth.read_capped_body(request))
+
+    authenticated, session_id = auth.authenticate(
+        auth.KUNDE,
         data,
         request.headers.get("User-Agent", ""),
         request.headers.get("Origin", ""),
@@ -355,19 +302,10 @@ def kunde_auth():
 
 # --- Agentur-Modus auth ---
 #
-# ⚠ Die View heißt agentur_auth_ROUTE, nicht agentur_auth. `def agentur_auth():`
-# auf Modulebene würde das globale Binding überschreiben, das `import
-# agentur_auth` oben angelegt hat — jeder spätere agentur_auth.resolve(...) in
-# chat_stream wirft dann AttributeError → 500 auf JEDEM Agentur-Chat.
-#
 # Der endpoint-Name kommt aus rate_limit.AGENTUR_AUTH_ENDPOINT (wie /kunde/auth
 # aus AUTH_ENDPOINT), damit Route und rate_limit.AUTH_ENDPOINTS nicht
 # auseinanderlaufen können: fiele diese Route aus der Map, liefe ihr 429
 # fail-OPEN.
-#
-# Was das Shadowing abfängt, ist seit dem Review test_general.py — die beiden
-# chat_stream-Tests importieren app und posten echt gegen /chat/stream, also
-# würde ein überschriebenes agentur_auth dort als 500 auffallen.
 @app.route(
     "/agentur/auth", methods=["POST"], endpoint=rate_limit.AGENTUR_AUTH_ENDPOINT
 )
@@ -381,8 +319,9 @@ def agentur_auth_route():
     lassen, sonst sieht der nächste Reiseprofi fremde Buchungen, Provisionen und
     Endkunden-PII.
     """
-    data = kunden_auth.coerce_json_body(None, kunden_auth.read_capped_body(request))
-    authenticated, session_id = agentur_auth.authenticate(
+    data = auth.coerce_json_body(None, auth.read_capped_body(request))
+    authenticated, session_id = auth.authenticate(
+        auth.AGENTUR,
         data,
         request.headers.get("User-Agent", ""),
         request.headers.get("Origin", ""),
