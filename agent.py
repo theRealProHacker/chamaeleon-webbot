@@ -471,8 +471,9 @@ _NACHFASS = (
     "die letzte Nachricht des Gastes, mit dem, was du schon weißt oder nachgeschlagen hast.)"
 )
 
-# Das Widget bricht nach 30 s ab.
-_NACHFASS_ZEITBUDGET_S = 25.0
+# Das Widget bricht nach 30 s ab, gezählt ab Request-Start. Nachfassen ist ein
+# voller Lauf mit Thinking und Tools (bis ~12 s), muss also früh starten.
+_NACHFASS_ZEITBUDGET_S = 12.0
 
 # refusal, max_tokens & Co. bleiben endgültig.
 _NACHFASSBARE_FINISH_REASONS = {""}
@@ -822,7 +823,11 @@ def call_stream(
                             teil += text_aus_content(chunk.content)
                             if len(teil) - gesendet >= 20:
                                 gesendet = len(teil)
-                                yield {"type": "partial", "data": {"reply": _html(_ohne_offenes_ende(teil))}}
+                                # Leer, wenn die Antwort mit einem offenen Link beginnt:
+                                # dann nichts senden, sonst verschwindet die Tipp-Animation.
+                                vorschau = _html(_ohne_offenes_ende(teil))
+                                if vorschau.strip():
+                                    yield {"type": "partial", "data": {"reply": vorschau}}
                         continue
                     letztes_event = event
 
