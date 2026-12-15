@@ -145,6 +145,10 @@ def chat_stream():
                             f"tool={tc.get('name')} is_kunde={bool(kunden_id)}"
                         )
 
+                if event.get("type") == "partial":
+                    yield f"data: {json.dumps(event, ensure_ascii=False)}\n\n"
+                    continue
+
                 # Handle recommendation previews for final response
                 if event.get("type") == "response":
                     recommendations = event["data"]["recommendations"]
