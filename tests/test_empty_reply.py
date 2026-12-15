@@ -91,7 +91,7 @@ def test_leere_antwort_meldet_finish_reason(monkeypatch, capsys):
 
 # --- Auffälliger finish_reason irgendwo im Stream -----------------------------
 #
-# Ein MALFORMED_FUNCTION_CALL, nach dem der Graph sich fängt, ist genau der
+# Ein max_tokens-Zug, nach dem der Graph sich fängt, ist genau der
 # Fall, den die Leer-Diagnose oben NICHT sieht: der Kunde bekommt eine gute
 # Antwort, das Signal wäre weg.
 
@@ -131,21 +131,21 @@ def _vorfall_zeilen(capsys):
     ]
 
 
-def test_malformed_call_wird_geloggt_obwohl_die_antwort_gut_ist(monkeypatch, capsys):
-    kaputt = _Msg("", finish_reason="MALFORMED_FUNCTION_CALL", msg_id="m1")
-    gut = _Msg("Deine nächste Reise ist die Éire-Reise.", finish_reason="STOP", msg_id="m2")
+def test_vorfall_wird_geloggt_obwohl_die_antwort_gut_ist(monkeypatch, capsys):
+    kaputt = _Msg("", finish_reason="max_tokens", msg_id="m1")
+    gut = _Msg("Deine nächste Reise ist die Éire-Reise.", finish_reason="end_turn", msg_id="m2")
     executor, events = _run_stream(monkeypatch, [[kaputt], [kaputt, gut]])
 
     assert executor.runs == 1, "die Antwort war gut, es darf keinen Retry geben"
     assert "Éire" in _reply(events)
     zeilen = _vorfall_zeilen(capsys)
     assert len(zeilen) == 1, f"genau eine Vorfallzeile erwartet, {zeilen}"
-    assert "MALFORMED_FUNCTION_CALL" in zeilen[0]
+    assert "max_tokens" in zeilen[0]
 
 
 def test_vorfall_wird_nicht_pro_event_wiederholt(monkeypatch, capsys):
-    kaputt = _Msg("", finish_reason="MALFORMED_FUNCTION_CALL", msg_id="m1")
-    gut = _Msg("Alles klar!", finish_reason="STOP", msg_id="m2")
+    kaputt = _Msg("", finish_reason="max_tokens", msg_id="m1")
+    gut = _Msg("Alles klar!", finish_reason="end_turn", msg_id="m2")
     _run_stream(
         monkeypatch,
         [[kaputt], [kaputt, gut], [kaputt, gut], [kaputt, gut]],
@@ -154,17 +154,17 @@ def test_vorfall_wird_nicht_pro_event_wiederholt(monkeypatch, capsys):
 
 
 def test_vorfall_ohne_id_wird_ebenfalls_nur_einmal_geloggt(monkeypatch, capsys):
-    kaputt = _Msg("", finish_reason="MALFORMED_FUNCTION_CALL")
-    gut = _Msg("Alles klar!", finish_reason="STOP")
+    kaputt = _Msg("", finish_reason="max_tokens")
+    gut = _Msg("Alles klar!", finish_reason="end_turn")
     _run_stream(monkeypatch, [[kaputt], [kaputt, gut], [kaputt, gut]])
     assert len(_vorfall_zeilen(capsys)) == 1
 
 
 def test_normaler_turn_loggt_nichts(monkeypatch, capsys):
-    gut = _Msg("Deine nächste Reise ist die Éire-Reise.", finish_reason="STOP", msg_id="m1")
+    gut = _Msg("Deine nächste Reise ist die Éire-Reise.", finish_reason="end_turn", msg_id="m1")
     tool_zug = _Msg(
         "",
-        finish_reason="STOP",
+        finish_reason="end_turn",
         tool_calls=[{"name": "termine_tool", "args": {"url_path": "/irland"}, "id": "t1"}],
         msg_id="m0",
     )
@@ -173,20 +173,20 @@ def test_normaler_turn_loggt_nichts(monkeypatch, capsys):
 
 
 def test_max_tokens_zaehlt_auch_als_vorfall(monkeypatch, capsys):
-    abgeschnitten = _Msg("Teilantwort", finish_reason="MAX_TOKENS", msg_id="m1")
+    abgeschnitten = _Msg("Teilantwort", finish_reason="max_tokens", msg_id="m1")
     _run_stream(monkeypatch, [[abgeschnitten]])
     zeilen = _vorfall_zeilen(capsys)
-    assert len(zeilen) == 1 and "MAX_TOKENS" in zeilen[0]
+    assert len(zeilen) == 1 and "max_tokens" in zeilen[0]
 
 
 def test_log_nennt_toolname_und_gebundene_tools(monkeypatch, capsys):
     kaputt = _Msg(
         "",
-        finish_reason="MALFORMED_FUNCTION_CALL",
+        finish_reason="max_tokens",
         tool_calls=[{"name": "termine_tool", "args": {"url_path": "/irland"}, "id": "t1"}],
         msg_id="m1",
     )
-    gut = _Msg("Alles klar!", finish_reason="STOP", msg_id="m2")
+    gut = _Msg("Alles klar!", finish_reason="end_turn", msg_id="m2")
     _run_stream(monkeypatch, [[kaputt], [kaputt, gut]])
     zeile = _vorfall_zeilen(capsys)[0]
     assert "termine_tool" in zeile, "der Toolname ist der Hebel zur Ursache"
@@ -199,7 +199,7 @@ def test_log_nennt_toolname_und_gebundene_tools(monkeypatch, capsys):
 def test_log_enthaelt_keine_kundendaten(monkeypatch, capsys):
     kaputt = _Msg(
         "Ihre Buchung 4711 nach Namibia",
-        finish_reason="MALFORMED_FUNCTION_CALL",
+        finish_reason="max_tokens",
         tool_calls=[{"name": "buchungen_tool", "args": {"kunden_id": "4711"}, "id": "t1"}],
         msg_id="m1",
     )
@@ -217,8 +217,8 @@ def test_jeder_versuch_meldet_seinen_eigenen_vorfall(monkeypatch, capsys):
     def _stream(state, stream_mode="values"):
         executor.runs += 1
         # Jeder Lauf erzeugt frische Objekte — wie in echt.
-        kaputt = _Msg("", finish_reason="MALFORMED_FUNCTION_CALL", msg_id=None)
-        letzte = _Msg("" if executor.runs == 1 else "Alles klar!", finish_reason="STOP")
+        kaputt = _Msg("", finish_reason="max_tokens", msg_id=None)
+        letzte = _Msg("" if executor.runs == 1 else "Alles klar!", finish_reason="end_turn")
         yield {"messages": list(state["messages"]) + [kaputt, letzte]}
 
     executor.stream = _stream
@@ -258,11 +258,11 @@ def test_leere_blockliste_zaehlt_als_leer(monkeypatch):
 
 
 def test_deterministischer_abbruchgrund_wird_nicht_wiederholt(monkeypatch):
-    """SAFETY & Co. kommen bei identischem Input identisch zurück.
+    """refusal & Co. kommen bei identischem Input identisch zurück.
 
     Ein zweiter Lauf kostet nur Tokens und wiederholt jeden Tool-Abruf.
     """
-    for grund in ("SAFETY", "RECITATION", "PROHIBITED_CONTENT", "MAX_TOKENS"):
+    for grund in ("refusal", "max_tokens", "model_context_window_exceeded"):
         executor = _StreamExecutor([[_Msg("", finish_reason=grund, msg_id="m1")]])
         monkeypatch.setattr(agent, "create_react_agent", lambda *a, **kw: executor)
         events = list(agent.call_stream([{"role": "user", "content": "Hallo"}], "/"))
@@ -270,9 +270,9 @@ def test_deterministischer_abbruchgrund_wird_nicht_wiederholt(monkeypatch):
         assert agent.EMPTY_ANSWER_FALLBACK in _reply(events)
 
 
-def test_normales_stop_wird_weiterhin_wiederholt(monkeypatch):
-    """Die gemessene Signatur: sauberes STOP, trotzdem kein Text."""
-    executor = _StreamExecutor([[_Msg("", finish_reason="STOP", msg_id="m1")]])
+def test_normales_end_turn_wird_weiterhin_wiederholt(monkeypatch):
+    """Die gemessene Signatur: sauberes end_turn, trotzdem kein Text."""
+    executor = _StreamExecutor([[_Msg("", finish_reason="end_turn", msg_id="m1")]])
     monkeypatch.setattr(agent, "create_react_agent", lambda *a, **kw: executor)
     list(agent.call_stream([{"role": "user", "content": "Hallo"}], "/"))
     assert executor.runs == agent._MAX_VERSUCHE
@@ -300,7 +300,7 @@ def test_fremder_toolname_wird_nicht_ins_log_uebernommen(monkeypatch, capsys):
     """Der Toolname kommt roh aus der Modellantwort, ungeprüft gegen die Tools."""
     kaputt = _Msg(
         "",
-        finish_reason="MALFORMED_FUNCTION_CALL",
+        finish_reason="max_tokens",
         tool_calls=[{"name": "ERFUNDEN_vom_modell", "args": {}, "id": "t1"}],
         msg_id="m1",
     )
@@ -313,7 +313,7 @@ def test_fremder_toolname_wird_nicht_ins_log_uebernommen(monkeypatch, capsys):
 def test_vorfallzeilen_sind_pro_versuch_gedeckelt(monkeypatch, capsys):
     """Eine Schleife im Modell darf nicht Dutzende Zeilen aus einer Anfrage machen."""
     viele = [
-        _Msg("", finish_reason="MALFORMED_FUNCTION_CALL", msg_id=f"m{i}")
+        _Msg("", finish_reason="max_tokens", msg_id=f"m{i}")
         for i in range(12)
     ]
     _run_stream(monkeypatch, [viele])
@@ -388,12 +388,12 @@ def test_nachfassen_setzt_auf_dem_stand_auf(monkeypatch):
     """Tool-Ergebnisse bleiben, die leere Nachricht fällt weg, ein Hinweis kommt dazu."""
     tool_zug = _Msg(
         "",
-        finish_reason="STOP",
+        finish_reason="end_turn",
         tool_calls=[{"name": "termine_tool", "args": {"url_path": "/irland"}, "id": "t1"}],
         msg_id="m0",
     )
     ergebnis = agent.ToolMessage(content="Termine", tool_call_id="t1")
-    leer = _Msg("", finish_reason="STOP", msg_id="m1")
+    leer = _Msg("", finish_reason="end_turn", msg_id="m1")
     eingaben = []
 
     class _Ex:
@@ -417,8 +417,8 @@ def test_nachfassen_setzt_auf_dem_stand_auf(monkeypatch):
     assert "Alles klar!" in _reply(events)
 
 
-def test_langsamer_leerer_lauf_wird_ohne_thinking_nachgefasst(monkeypatch):
-    """9-14 s Thinking nach Tools: früher kein zweiter Versuch, jetzt einer ohne Thinking."""
+def test_langsamer_leerer_lauf_wird_mit_demselben_modell_nachgefasst(monkeypatch):
+    """9-14 s Thinking nach Tools: früher kein zweiter Versuch, jetzt einer mit demselben Modell."""
     uhr = iter([0.0, agent._RETRY_ZEITBUDGET_S + 4.0] + [11.0] * 10)
     monkeypatch.setattr(agent.time, "monotonic", lambda: next(uhr))
     executor = _Executor(["", "Deine nächste Reise ist die Éire-Reise."])
@@ -433,11 +433,11 @@ def test_langsamer_leerer_lauf_wird_ohne_thinking_nachgefasst(monkeypatch):
         agent.call_stream([{"role": "user", "content": "Wann geht's los?"}], "/")
     )
     assert executor.runs == 2
-    assert modelle == [agent.model, agent.model_ohne_denken]
+    assert modelle == [agent.model]
     assert "Éire" in _reply(events)
 
 
-def test_dritter_versuch_laeuft_ohne_thinking(monkeypatch):
+def test_dritter_versuch_laeuft_mit_demselben_modell(monkeypatch):
     executor = _Executor(["", "", "Alles klar!"])
     modelle = []
 
@@ -448,17 +448,17 @@ def test_dritter_versuch_laeuft_ohne_thinking(monkeypatch):
     monkeypatch.setattr(agent, "create_react_agent", _graph)
     events = list(agent.call_stream([{"role": "user", "content": "okay"}], "/"))
     assert executor.runs == 3
-    assert modelle == [agent.model, agent.model_ohne_denken]
+    assert modelle == [agent.model]
     assert "Alles klar!" in _reply(events)
 
 
-def test_malformed_ohne_text_wird_nachgefasst(monkeypatch):
-    kaputt = _Msg("", finish_reason="MALFORMED_FUNCTION_CALL", msg_id="m1")
+def test_leerer_end_turn_wird_nachgefasst(monkeypatch):
+    kaputt = _Msg("", finish_reason="end_turn", msg_id="m1")
     executor = _Executor([""])
 
     def _stream(state, stream_mode="values"):
         executor.runs += 1
-        letzte = kaputt if executor.runs == 1 else _Msg("Alles klar!", finish_reason="STOP")
+        letzte = kaputt if executor.runs == 1 else _Msg("Alles klar!", finish_reason="end_turn")
         yield {"messages": list(state["messages"]) + [letzte]}
 
     executor.stream = _stream
@@ -466,3 +466,8 @@ def test_malformed_ohne_text_wird_nachgefasst(monkeypatch):
     events = list(agent.call_stream([{"role": "user", "content": "Hallo"}], "/"))
     assert executor.runs == 2
     assert "Alles klar!" in _reply(events)
+
+
+def test_tool_use_und_end_turn_sind_unauffaellig_refusal_nicht():
+    assert [agent.auffaelliger_finish_reason(_Msg("", finish_reason=g)) for g in ("tool_use", "end_turn")] == ["", ""]
+    assert agent.auffaelliger_finish_reason(_Msg("", finish_reason="refusal")) == "refusal"

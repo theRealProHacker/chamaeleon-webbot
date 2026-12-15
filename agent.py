@@ -10,12 +10,12 @@ import mistune
 import pytz
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
 from langchain_core.tools import tool
-from langchain_google_genai import ChatGoogleGenerativeAI
+from langchain_anthropic import ChatAnthropic
 from langgraph.prebuilt import create_react_agent
 
 import agent_base
 from agent_base import (
-    GEMINI_API_KEY,
+    ANTHROPIC_API_KEY,
     _vrrvorgang_from_url,
     all_sites,
     country_faq_tool_base,
@@ -38,28 +38,14 @@ import unterlagen
 from kundendaten import make_buchungen_tool
 import tool_history
 
-# Kein gRPC: gRPC gab unter gunicorn -k gevent die Kontrolle nicht ab, jeder
-# Gemini-Aufruf fror den einzigen Worker samt Website ein (gemessen 2026-10-26).
-# Seit langchain-google-genai 4 läuft alles über das google-genai-SDK (HTTP via
-# httpx), ein transport-Parameter existiert nicht mehr. Gilt für jeden
-# Gemini-Client im Prozess.
-#
-# Die 4er-Version reicht die Thought Signatures der Tool-Aufrufe zurück an
-# Gemini; ohne sie lehnt die API seit 2026-12-02 jeden Schritt nach einem
-# Tool-Aufruf mit 400 ab (36 % der Nachrichten blieben ohne Antwort).
-model = ChatGoogleGenerativeAI(
-    model="gemini-2.5-flash",
-    google_api_key=GEMINI_API_KEY,
-    temperature=0.1,
-)
-
-# Nur für das Nachfassen nach einer leeren Antwort (siehe _NACHFASS): ohne
-# Thinking kann ein Zug nicht nur aus Gedanken bestehen.
-model_ohne_denken = ChatGoogleGenerativeAI(
-    model="gemini-2.5-flash",
-    google_api_key=GEMINI_API_KEY,
-    temperature=0.1,
-    thinking_budget=0,
+model = ChatAnthropic(
+    model="claude-haiku-5-5",
+    api_key=ANTHROPIC_API_KEY,
+    max_tokens=4096,                    # Thinking zählt mit; Antworten sind 2–4 Sätze
+    thinking={"type": "adaptive"},
+    output_config={"effort": "low"},
+    timeout=12.0,                       # je Request (gestreamt: je Lesepause)
+    max_retries=1,                      # 2 × 12 s < 30-s-Abbruch des Widgets
 )
 
 
@@ -206,11 +192,9 @@ def _replay_nachrichten(verlauf: list) -> list:
     nachrichten = []
     for eintrag in verlauf:
         if eintrag["typ"] == "ai_tool_calls":
-            signaturen = {tc["id"]: tc["sig"] for tc in eintrag["tool_calls"] if tc.get("sig")}
             nachrichten.append(
                 AIMessage(
                     content="",
-                    additional_kwargs={_SIGNATUREN: signaturen} if signaturen else {},
                     tool_calls=[
                         {
                             "name": tc["name"],
@@ -256,13 +240,6 @@ def _identitaet(kunden_id: str, agentur_id: str) -> str:
     return ""
 
 
-# Hier legt langchain-google-genai die Thought Signature jedes Tool-Aufrufs ab
-# ({tool_call_id: base64}). Gemini verlangt sie zurück, wenn der Aufruf erneut
-# im Verlauf steht; fehlt sie im Replay, kommt 400 und der Turn läuft ein
-# zweites Mal ohne Tool-Historie.
-_SIGNATUREN = "__gemini_function_call_thought_signatures__"
-
-
 def _tool_verlauf(nachrichten: list, tool_names: list[str]) -> list:
     """Die Tool-Schritte eines Laufs im Speicherformat von tool_history.
 
@@ -293,12 +270,8 @@ def _tool_verlauf(nachrichten: list, tool_names: list[str]) -> list:
                     }
                 )
         elif getattr(message, "tool_calls", None):
-            signaturen = (getattr(message, "additional_kwargs", None) or {}).get(
-                _SIGNATUREN
-            ) or {}
             calls = [
                 {"name": tc["name"], "args": tc.get("args") or {}, "id": tc.get("id") or ""}
-                | ({"sig": signaturen[tc["id"]]} if tc.get("id") in signaturen else {})
                 for tc in message.tool_calls
                 if tc.get("name") in erlaubt and tc.get("id")
             ]
@@ -435,7 +408,7 @@ def telefonnummern_angleichen(reply: str, quellen: str) -> str:
     return _TELEFON.sub(_angleichen, reply)
 
 
-_NORMALE_FINISH_REASONS = {"STOP", "stop", "end_turn"}
+_NORMALE_FINISH_REASONS = {"STOP", "stop", "end_turn", "tool_use"}
 
 # Gemini kuendigt gelegentlich an, nachzusehen, und beendet dann den Zug ohne
 # Tool-Aufruf: "Super, Namibia ist eine fantastische Wahl! Ich schaue mal,
@@ -478,23 +451,19 @@ _MAX_VORFALL_ZEILEN = 5
 
 _RETRY_ZEITBUDGET_S = 6.0
 
-# Leere Antworten sind Züge, die nur aus Thinking bestehen: finish_reason STOP,
-# output_tokens == reasoning-Tokens (nachgestellt 2026-10-22 mit Prod-Verläufen,
-# 91 Fallbacks seit 08-05). Ein identischer Neustart kommt bei temperature=0.1
-# oft identisch leer zurück, und nach langen Tool-Läufen (9-14 s) gab es wegen
-# des 6-s-Budgets gar keinen. Deshalb wird nachgefasst statt neu gestartet: der
-# Stand samt Tool-Ergebnissen bleibt, nur die leere Nachricht fällt weg.
+# Leere Antworten sind Züge, die nur aus Thinking bestehen. Nachgefasst wird
+# statt neu gestartet: der Stand samt Tool-Ergebnissen bleibt, nur die leere
+# Nachricht fällt weg, und der Hinweis macht die Eingabe zu einer anderen.
 _NACHFASS = (
     "(Hinweis an dich: Deine letzte Antwort war leer. Antworte jetzt direkt auf "
     "die letzte Nachricht des Gastes, mit dem, was du schon weißt oder nachgeschlagen hast.)"
 )
 
-# Nachfassen kostet ohne Thinking rund 1 s; das Widget bricht nach 30 s ab.
+# Das Widget bricht nach 30 s ab.
 _NACHFASS_ZEITBUDGET_S = 25.0
 
-# Auch ein kaputter Tool-Aufruf ohne Text ist kein Endzustand: mit dem Hinweis
-# ist die Eingabe eine andere. SAFETY & Co. bleiben endgültig.
-_NACHFASSBARE_FINISH_REASONS = {"", "MALFORMED_FUNCTION_CALL"}
+# refusal, max_tokens & Co. bleiben endgültig.
+_NACHFASSBARE_FINISH_REASONS = {""}
 
 EMPTY_ANSWER_FALLBACK = (
     "Entschuldige, da ist mir gerade keine Antwort gelungen. "
@@ -954,10 +923,6 @@ def call_stream(
             ):
                 stand = stand[:-1]
             chat_history = stand + [HumanMessage(content=_NACHFASS)]
-            # Ein zweiter Zug mit Thinking nur, solange er billig ist; danach
-            # ohne, damit er sicher Text liefert.
-            if nachgefasst or verstrichen > _RETRY_ZEITBUDGET_S:
-                agent_executor = create_react_agent(model_ohne_denken, tools=tools)
             nachgefasst = True
 
         if nachgefasst and reply.strip():

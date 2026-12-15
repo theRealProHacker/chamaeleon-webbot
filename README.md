@@ -1,6 +1,6 @@
 # Chamaeleon Reisen Chatbot Proxy
 
-Flask backend for the Gemini-powered chatbot on `chamaeleon-reisen.de`. It serves
+Flask backend for the Claude-powered chatbot on `chamaeleon-reisen.de`. It serves
 the chat API, proxies the site, keeps a travel/termine index in sync, and hosts
 the stats dashboard. The chat **widget itself is not in this repo** — it is an
 inline script in the site's own pages (`cham-chatbot/chatbot.html`, owner-side,
@@ -11,7 +11,7 @@ auth state are in-process). **Pushing to `main` deploys.**
 
 ## Quick Start
 
-1. Get a Gemini API key from [Google AI Studio](https://aistudio.google.com/).
+1. Get an `ANTHROPIC_API_KEY` from the [Claude Console](https://console.anthropic.com/).
 2. Create `.env` (see below). The app **refuses to boot** without the four
    required values.
 3. `pip install -r requirements.txt`
@@ -24,7 +24,7 @@ the cap.
 
 | Variable | Required | Purpose |
 | --- | --- | --- |
-| `GEMINI_API_KEY` | **yes** — `ValueError` at import (`agent_base.py`) | the model |
+| `ANTHROPIC_API_KEY` | **yes** — `ValueError` at import (`agent_base.py`) | the model |
 | `SUPABASE_URL` / `SUPABASE_KEY` | **yes** — assert at import (`db_logging.py`) | chat logging, dashboard, sitemap versions |
 | `DASHBOARD_PASSWORD` | **yes** — `RuntimeError` at import (`dashboard.py`) | dashboard basic-auth; no default on purpose, see below |
 | `DASHBOARD_USERNAME` | no (`admin`) | dashboard basic-auth user |

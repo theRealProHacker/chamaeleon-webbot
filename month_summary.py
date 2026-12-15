@@ -38,7 +38,7 @@ from month_aggregate import (
 )
 
 PROMPT_VERSION = 1
-MODEL_NAME = "gemini-2.5-flash"
+MODEL_NAME = "claude-haiku-5-5"
 
 # Wie viele Eintraege je Rangliste in den Prompt gehen. Der Report zeigt 15
 # Ursachen und je 10 Themen und Laender; mehr Zeilen machen den Text nicht
@@ -356,15 +356,15 @@ SECTIONS = (
 
 
 def _model():
-    """Eigene Instanz, nicht der Klassifikator: der steht auf Denken-aus, und
-    Prosa ueber zwei Monate Zahlen wird ohne Denken merklich schlechter. Die
-    Temperatur bleibt 0 — derselbe Monat soll denselben Text bekommen."""
-    from langchain_google_genai import ChatGoogleGenerativeAI
+    """Eigene Instanz, nicht der Klassifikator: der denkt nur knapp (effort
+    low), und Prosa ueber zwei Monate Zahlen wird ohne Denken merklich
+    schlechter. Deshalb hier der Effort-Default (medium)."""
+    from langchain_anthropic import ChatAnthropic
 
-    from agent_base import GEMINI_API_KEY
+    from agent_base import ANTHROPIC_API_KEY
 
-    return ChatGoogleGenerativeAI(
-        model=MODEL_NAME, google_api_key=GEMINI_API_KEY, temperature=0
+    return ChatAnthropic(
+        model=MODEL_NAME, api_key=ANTHROPIC_API_KEY, max_tokens=16000
     )
 
 
@@ -374,7 +374,7 @@ def generate(data: dict[str, Any]) -> dict[str, Any]:
     import chat_quality
 
     prompt = PROMPT.format(daten=render_input(data))
-    model = _model().with_structured_output(Summary)
+    model = _model().with_structured_output(Summary, method="json_schema")
     result: Summary = chat_quality._with_retries(  # type: ignore
         lambda: model.invoke(prompt), "kurzreport"
     )
