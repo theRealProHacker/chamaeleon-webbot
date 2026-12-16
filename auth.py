@@ -277,7 +277,9 @@ def verify_session(
         print(f"[{kind['label']}] {ss_url} request failed: {type(e).__name__}")
         return None
     if resp.status_code != 200:
-        print(f"[{kind['label']}] {ss_url} returned status {resp.status_code}")
+        # 406 = Website-Firewall blockt Bot-UAs ("Mozilla/5.0", leer): kein Log.
+        if resp.status_code != 406:
+            print(f"[{kind['label']}] {ss_url} returned status {resp.status_code}")
         return None
     body = resp.content.decode("ISO-8859-1", errors="replace")
     return extract_id(kind, body) or None
