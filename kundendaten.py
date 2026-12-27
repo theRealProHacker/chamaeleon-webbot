@@ -26,7 +26,7 @@ enthält ausschließlich whitelisted Felder.
                                                        (DETAIL_PARALLEL):
                  GET /get/buchung?vorgangsNummer=…       (Hop 2, timeout=8; 10 min
                                                           gecacht, siehe ``_buchung_roh``)
-                 → Whitelist → Status, Reisende, Zahlstand, Flüge, Dokumente
+                 → Whitelist → Status, Reisende, Gesamtpreis, Flüge, Dokumente
                    (``unterlagen.dokumente_zeilen``: Links, Hinweis bei fehlenden
                    Schlussunterlagen, tripurl bis Reiseende)
 
@@ -35,8 +35,7 @@ Whitelist — nur diese Felder erreichen jemals das Modell/den Kunden:
   beschreibungen.titel (nur Hop 2 gefüllt), sonst über den Reise-Index aus dem
   reiseCode, sonst der reiseCode selbst — siehe ``_titel_aus_code``.
   Detail zusätzlich: status, persAdult/persChild/persBaby, die sechs
-  FLUG_FELDER sowie der Zahlstand (preis, anzahlungBetrag/-Dat,
-  schlussZahlungBetrag/-Dat), unterlagen[] (name, beschreibung, link
+  FLUG_FELDER sowie preis (nie Zahlungsbeträge, s. ZAHLUNG_HINWEIS), unterlagen[] (name, beschreibung, link
   — AUSSER Teilnehmerdaten.pdf: dafür nur der Hinweis auf den Bereich
   „Unterlagen“ in MeinChamäleon, weil es Passnummern und Geburtsdaten aller
   Mitreisenden trägt und jede Antwort im Chat-Log liegt) und tripurl.
@@ -281,29 +280,20 @@ def personen_text(buchung: dict) -> str:
     return f"{gesamt} ({', '.join(teile)})"
 
 
+# Vorgabe Chamäleon 2026-12-27: Leon gibt keine Zahlungsinformationen aus. Er
+# kennt den Zahlungseingang nicht und nannte Beträge, die nicht zur Rechnung
+# passten (Buchung 210001) oder die Frage „ist mein Geld da?" falsch beantworteten.
+ZAHLUNG_HINWEIS = (
+    "- Zahlung (Anzahlung, Restzahlung, Fälligkeit, Zahlungseingang): keine Auskunft "
+    "möglich, auch nicht aus dem Preis ausrechnen. Dafür an die Erlebnisberatung "
+    "verweisen: erlebnisberatung@chamaeleon-reisen.de"
+)
+
+
 def zahlstand_zeilen(buchung: dict) -> list[str]:
-    """Whitelisted Zahlstand-Zeilen — nur die kundenrelevanten Beträge/Termine."""
-    zeilen = []
+    """Gesamtpreis plus der Verweis an die Erlebnisberatung, nie Zahlungsbeträge."""
     preis = fmt_euro(buchung.get("preis"))
-    if preis:
-        zeilen.append(f"- Gesamtpreis: {preis}")
-    anzahlung = fmt_euro(buchung.get("anzahlungBetrag"))
-    if anzahlung:
-        anz_dat = str(buchung.get("anzahlungDat") or "")
-        zeilen.append(
-            f"- Anzahlung: {anzahlung}"
-            + (f" (fällig {fmt_datum(anz_dat)})" if anz_dat else "")
-        )
-    # Nicht restBetrag: der rechnet Provision und Steuer mit ein und wich bei
-    # Buchung 210001 um 2.658,65 € von der Rechnung ab.
-    rest = fmt_euro(buchung.get("schlussZahlungBetrag"))
-    if rest:
-        schluss_dat = str(buchung.get("schlussZahlungDat") or "")
-        zeilen.append(
-            f"- Restzahlung: {rest}"
-            + (f" (fällig {fmt_datum(schluss_dat)})" if schluss_dat else "")
-        )
-    return zeilen
+    return ([f"- Gesamtpreis: {preis}"] if preis else []) + [ZAHLUNG_HINWEIS]
 
 
 def select(buchungen: list, auswahl: str, anzahl: int, heute: str) -> list:
@@ -688,7 +678,7 @@ def make_buchungen_tool(kunden_id: str):
           Welche Reise die nächste ist, musst du NICHT aus der Reihenfolge
           erschließen: genau diese Zeile ist mit „nächste Reise" markiert.
         details: false = grobe Liste (Titel, Zeitraum, Buchungsnummer). true =
-          Detailansicht je Buchung (Status, Reisende, Zahlstand, Flüge,
+          Detailansicht je Buchung (Status, Reisende, Gesamtpreis, Flüge,
           Dokumente mit Links, Stand der Schlussunterlagen, Link zu den
           aktuellen Einreisebestimmungen). Für Fragen nach Unterlagen und
           Dokumenten (wo, ob schon da, wann): auswahl="kommende", anzahl=1,

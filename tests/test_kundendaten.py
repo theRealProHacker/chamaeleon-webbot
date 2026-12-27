@@ -393,7 +393,7 @@ def test_anzahl_nimmt_die_neuesten_vergangenen(monkeypatch):
 # --- Detailansicht (details=true) --------------------------------------------
 
 
-def test_detail_zeigt_zahlstand_und_haelt_whitelist(monkeypatch):
+def test_detail_zeigt_preis_und_haelt_whitelist(monkeypatch):
     calls = fake_tourone(
         monkeypatch,
         {
@@ -405,8 +405,9 @@ def test_detail_zeigt_zahlstand_und_haelt_whitelist(monkeypatch):
     # Gewollt drin:
     assert "Namibia-Reise" in text
     assert "8.198,00 €" in text  # Gesamtpreis (deutsche Notation)
-    assert "6.558,00 €" in text  # Restzahlung
-    assert "fällig 01.07.2026" in text
+    # Vorgabe 2026-12-27: keine Zahlungsbeträge oder Fälligkeiten, Verweis statt Zahl.
+    assert "1.640,00" not in text and "6.558,00" not in text and "01.07.2026" not in text
+    assert "erlebnisberatung@chamaeleon-reisen.de" in text
     assert "2 Erwachsene" in text
     assert "126001" in text  # Buchungsnummer
     assert "4Y123" in text and "FRA" in text and "WDH" in text
@@ -418,12 +419,9 @@ def test_detail_zeigt_zahlstand_und_haelt_whitelist(monkeypatch):
     assert all(c["timeout"] == kd.TIMEOUT for c in calls)
 
 
-def test_restzahlung_ist_schlusszahlung_nicht_restbetrag():
+def test_zahlstand_nennt_nie_zahlungsbetraege():
     """Buchung 210001 am 07.10.2026: Leon nannte 17.493,05 € als offen, auf der
-    Rechnung der Agentur standen 14.834,40 €. ``restBetrag`` rechnet Provision
-    und Steuer mit ein (gemessen 2026-10-26: Buchung 229456, 9658,40 + 1463,76
-    + 278,11 = 11400,27), die Restzahlung laut Rechnung ist
-    ``schlussZahlungBetrag``."""
+    Rechnung der Agentur standen 14.834,40 €. Seit 2026-12-27 nennt er gar keine."""
     zeilen = "\n".join(
         kd.zahlstand_zeilen(
             {
@@ -435,8 +433,9 @@ def test_restzahlung_ist_schlusszahlung_nicht_restbetrag():
             }
         )
     )
-    assert "Restzahlung: 14.834,40 € (fällig 19.10.2026)" in zeilen
-    assert "17.493,05" not in zeilen
+    assert "18.558,00 €" in zeilen
+    for betrag in ("3.723,60", "14.834,40", "17.493,05", "19.10.2026"):
+        assert betrag not in zeilen
 
 
 UNTERLAGEN = [

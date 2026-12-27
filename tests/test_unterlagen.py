@@ -652,11 +652,20 @@ def test_links_im_modelltext_nur_sicher(monkeypatch):
     assert ul.aktuelle_tripurl({**buchung_, "tripurl": "https://t.eu/ok"}, HEUTE) == "https://t.eu/ok"
 
 
-def test_dokument_ohne_anschrift_des_gasts(monkeypatch):
+def test_rechnung_nur_als_link(monkeypatch):
+    """Keine Zahlungsinformationen von Leon: der Rechnungstext erreicht ihn nie."""
     fake_get(monkeypatch, fixture_bytes("rechnung.pdf"))
     antwort = ul.dokument(eintrag(1, "Rechnung.pdf"))
+    assert "Deine Rechnung" not in antwort and "Beispielweg" not in antwort
+    assert "https://unterlagen.chamaeleon-reisen.de" in antwort
+
+
+def test_dokument_ohne_anschrift_des_gasts(monkeypatch):
+    # Derselbe Aufbau wie die Rechnung, aber eine Art, die Leon lesen darf.
+    fake_get(monkeypatch, fixture_bytes("rechnung.pdf"))
+    antwort = ul.dokument(eintrag(1, "Anschreiben.pdf"))
     assert "Beispielweg" not in antwort and "Musterstadt" not in antwort
-    assert "\nVorgang 900001\n" in antwort and "Deine Rechnung" in antwort
+    assert "\nVorgang 900001\n" in antwort
 
 
 EINREISE_UMBRUCH = """Einreisebestimmungen

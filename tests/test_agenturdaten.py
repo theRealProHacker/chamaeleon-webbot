@@ -400,14 +400,13 @@ def test_details_holt_genau_einen_hop2_je_buchung(monkeypatch):
     assert sorted(hop2) == ["4711", "4712", "4713"]
 
 
-def test_details_zeigt_den_zahlstand(monkeypatch):
-    """Der Grund, dass es Hop 2 gibt: „ist die Buchung bezahlt?"."""
+def test_details_nennt_preis_aber_keine_zahlungsbetraege(monkeypatch):
+    """Vorgabe 2026-12-27: zu Zahlungen verweist Leon an die Erlebnisberatung."""
     monkeypatch.setattr(agenturdaten, "_tourone_get", _api([_row()], _detail()))
     text = agenturdaten.fetch_buchungen_text("12345", details=True)
-    assert "Anzahlung" in text
-    assert "Restzahlung" in text
-    assert "Bereits eingegangen" not in text  # eingangBetrag ist kein Zahlungseingang
-    assert "3.360,00" in text
+    assert "4.200,00" in text  # Gesamtpreis
+    assert "840,00" not in text and "3.360,00" not in text and "20.03.2027" not in text
+    assert "erlebnisberatung@chamaeleon-reisen.de" in text
 
 
 def test_gesamtpreis_steht_genau_einmal(monkeypatch):
@@ -449,7 +448,6 @@ def test_g3_hop2_verwirft_fremde_buchung(monkeypatch):
         agenturdaten, "_tourone_get", _api([_row()], _detail(agt="99999"))
     )
     text = agenturdaten.fetch_buchungen_text("12345", details=True)
-    assert "Anzahlung" not in text
     assert "LH576" not in text
     assert "Zauber der Weite" not in text
     # Der Hop-1-Teil bleibt stehen, und die Lücke wird benannt.
@@ -465,7 +463,7 @@ def test_g3_hop2_akzeptiert_mandant_nicht(monkeypatch):
         _api([_row()], _detail(agt="99999", mandantAgtNr="12345")),
     )
     text = agenturdaten.fetch_buchungen_text("12345", details=True)
-    assert "Anzahlung" not in text
+    assert "LH576" not in text
 
 
 def test_g3_hop2_verwirft_fehlende_agtnr(monkeypatch):
@@ -474,15 +472,15 @@ def test_g3_hop2_verwirft_fehlende_agtnr(monkeypatch):
     del d["agtNr"]
     monkeypatch.setattr(agenturdaten, "_tourone_get", _api([_row()], d))
     text = agenturdaten.fetch_buchungen_text("12345", details=True)
-    assert "Anzahlung" not in text
+    assert "LH576" not in text
     assert "nicht leer" in text
 
 
 def test_g3_hop2_normalisiert_typen(monkeypatch):
-    """int-typisierte agtNr ist gültig — sonst verschwände jeder Zahlstand."""
+    """int-typisierte agtNr ist gültig — sonst verschwänden alle Details."""
     monkeypatch.setattr(agenturdaten, "_tourone_get", _api([_row()], _detail(agt=12345)))
     text = agenturdaten.fetch_buchungen_text("12345", details=True)
-    assert "Anzahlung" in text
+    assert "LH576" in text
     assert "nicht leer" not in text
 
 
@@ -500,7 +498,7 @@ def test_teilausfall_nennt_die_luecke_und_behaelt_den_rest(monkeypatch):
 
     monkeypatch.setattr(agenturdaten, "_tourone_get", _api(rows, detail))
     text = agenturdaten.fetch_buchungen_text("12345", details=True)
-    assert "Anzahlung" in text  # die heile Buchung ist vollständig
+    assert "LH576" in text  # die heile Buchung ist vollständig
     assert "Familie Zweite" in text  # die kaputte ist trotzdem da
     assert "nicht leer" in text  # und die Lücke ist benannt
     assert agenturdaten.KEINE_BUCHUNGEN_TEXT not in text
@@ -636,15 +634,14 @@ def test_hop2_detail_landet_bei_seiner_eigenen_buchung(monkeypatch):
     """Die zip()-Paarung hängt an der Reihenfolge von pool.map.
 
     Vertauschte Paarung wirft nichts und sieht plausibel aus: jede Buchung zeigt
-    dann den Zahlstand ihrer Nachbarin. „Ist die Buchung bezahlt" ist die
-    Kernfrage am Counter — eine Verwechslung ist eine falsche Geldaussage.
+    dann Preis und Flüge ihrer Nachbarin.
     """
     rows = [_row(vorgang="4711"), _row(vorgang="4712")]
 
     def detail(vorgang):
         return _detail(
             vorgang=vorgang,
-            schlussZahlungBetrag=1111.0 if vorgang == "4711" else 2222.0,
+            preis=1111.0 if vorgang == "4711" else 2222.0,
         )
 
     monkeypatch.setattr(agenturdaten, "_tourone_get", _api(rows, detail))

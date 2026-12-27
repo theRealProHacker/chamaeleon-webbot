@@ -8,13 +8,12 @@ hier bereits ungewöhnlich reichhaltig:
            ├─ details=false → grobe Liste, NUR Hop 1
            └─ details=true  → je Buchung, nebenläufig (DETAIL_PARALLEL):
                 GET /get/buchung?vorgangsNummer=…            (Hop 2)
-                → Zahlstand, Flüge, Personenzahl, autoritativer Titel
+                → Preis, Flüge, Personenzahl, autoritativer Titel
 
 Die Arbeitsteilung ist nicht willkürlich: Hop 1 liefert Reisende, Provision und
 Einzelleistungen bereits mit (anders als im Kundenpfad), Hop 2 liefert
-ausschließlich das, was dort fehlt. Der **Zahlstand** ist der Grund, dass es Hop 2
-überhaupt gibt — „ist die Buchung bezahlt" ist eine der Kernfragen am Counter und
-steht in ``buchungLeistungenListe`` nirgends.
+ausschließlich das, was dort fehlt. Zahlungsbeträge gibt Leon nicht
+aus (Vorgabe 2026-12-27, siehe ``kundendaten.ZAHLUNG_HINWEIS``).
 
 Drei Wächter, alle nicht optional (Plan §8):
 
@@ -546,11 +545,11 @@ def fetch_buchungen_text(
     text = "Buchungen dieser Agentur im Detail:\n\n" + "\n\n".join(bloecke)
     if details_fehlen:
         # Teilerfolg ehrlich benennen. Ohne diesen Satz liest sich ein Block
-        # ohne Zahlstand wie „nichts bezahlt, keine Flüge" statt wie „gerade
+        # ohne Flüge wie „keine Flüge gebucht" statt wie „gerade
         # nicht abrufbar" — dieselbe Verwechslung, die §7 für die ganze Liste
         # verhindert, nur eine Ebene tiefer.
         text += (
-            "\n\n(Zu einzelnen Buchungen konnte ich gerade keine Zahlungs- und "
+            "\n\n(Zu einzelnen Buchungen konnte ich gerade keine "
             "Flugdaten laden. Die Angaben dazu fehlen oben, sie sind nicht leer.)"
         )
     return text
@@ -613,14 +612,13 @@ def make_buchungen_agentur_tool(agentur_id: str):
           Reihenfolge erschließen — genau diese Zeile ist markiert.
         details: false = grobe Liste (Titel, Zeitraum, Buchungsnummer,
           Besteller). true = Detailansicht, zusätzlich mit Reisenden,
-          Personenzahl, Gesamtpreis, Zahlstand (Anzahlung,
-          Restzahlung), Provision, Flügen, Einzelleistungen und den
+          Personenzahl, Gesamtpreis, Provision, Flügen, Einzelleistungen und den
           Dokumenten der Buchung mit Links (Reiseunterlagen, Rechnung,
           Ausfüllhilfen …) samt Link zu den aktuellen Einreisebestimmungen.
           details=true ist deutlich teurer und die Ausgabe deutlich länger:
           hol immer erst die grobe Liste und fasse dann mit auswahl/anzahl
-          eingegrenzt nach. Ob eine Buchung bezahlt ist, steht NUR in der
-          Detailansicht.
+          eingegrenzt nach. Zahlungen (Anzahlung, Restzahlung, ob bezahlt)
+          liefert das Tool nicht, dafür an die Erlebnisberatung verweisen.
         Stornierte Buchungen sind mit dabei und in beiden Ansichten als
           „storniert" gekennzeichnet.
         Die Antwort beginnt mit der Agenturnummer der eingeloggten Agentur —

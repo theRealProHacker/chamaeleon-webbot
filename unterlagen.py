@@ -840,7 +840,12 @@ def reiseunterlagen(eintrag: dict, abschnitt: str = "", tag: int = 0, *, deckel:
 
 def dokument(eintrag: dict) -> str:
     """Ein kleines Dokument ganz (``abschnitt="dokument:<slug>"``);
-    Einreisebestimmungen entdoppelt, Teilnehmerdaten nie."""
+    Einreisebestimmungen entdoppelt, Teilnehmerdaten nie, Rechnung nur als Link
+    (Beträge und Fälligkeiten: keine Zahlungsinformationen von Leon)."""
+    if dokument_art(eintrag.get("name")) == "rechnung" and _sicherer_link(eintrag.get("link")):
+        return NUR_LINK_TEXT.format(
+            name=_anzeigename(eintrag.get("name")), link=_sicherer_link(eintrag.get("link"))
+        )
     inhalt, hinweis = lesen(eintrag)
     if inhalt is None:
         return hinweis

@@ -1556,12 +1556,12 @@ def format_system_prompt(
             "Kunden-Modus:\n"
             "Der Kunde ist in MeinChamäleon eingeloggt. Du hast über das "
             "buchungen_tool NUR LESENDEN Zugriff auf seine Buchungen (Reisedaten, "
-            "Status, Zahlstand, Flüge, Dokumente) — darüber hinaus kannst du nichts: keine "
+            "Status, Gesamtpreis, Flüge, Dokumente) — darüber hinaus kannst du nichts: keine "
             "Buchungen anlegen, keine Änderungen, keine Stornierungen und keine "
             "Abfragen außerhalb der Tools.\n"
             + offene_reise_regel +
             "- Rufe buchungen_tool nur auf, wenn der Kunde nach seinen eigenen "
-            "Buchungen, Reisen, Flügen, Dokumenten oder seinem Zahlstand fragt. Hol dir "
+            "Buchungen, Reisen, Flügen oder Dokumenten fragt. Hol dir "
             "zuerst die grobe Liste (details=false) und fasse dann bei Bedarf mit "
             "details=true nach; grenze mit auswahl/anzahl ein (z. B. die nächste "
             "Reise: auswahl=kommende, anzahl=1).\n"
@@ -1610,8 +1610,12 @@ def format_system_prompt(
             "frag den Kunden nie danach und frag auch nicht, welche Reise er "
             "meint.\n"
             "- Abweichend von der allgemeinen Flüge-Regel darfst du die per Tool "
-            "abgerufenen Buchungsdaten dieses Kunden — Flüge wie Zahlstand, "
+            "abgerufenen Buchungsdaten dieses Kunden — Flüge und Gesamtpreis, "
             "vergangene wie kommende — nennen.\n"
+            "- Zu Zahlungen dieser Buchungen (Anzahlung, Restzahlung, Fälligkeit, "
+            "ob etwas eingegangen ist) gibst du keine Auskunft, bestätigst nichts "
+            "und rechnest nichts aus: verweise an die Erlebnisberatung "
+            "(erlebnisberatung@chamaeleon-reisen.de).\n"
             "- Fragen nach Unterlagen und Dokumenten (wo finde ich, sind sie "
             "schon da, wann kommen sie; Rechnung und der Zahlungslink darauf, "
             "Reiseunterlagen, Rail&Fly-Codes, Flugplan, Ausfüllhilfe …) "
@@ -1731,13 +1735,15 @@ def format_system_prompt(
             "einer Buchung gefragt wird.\n"
             "- Arbeite in zwei Schritten: erst die grobe Liste (details=false), "
             "dann gezielt mit auswahl/anzahl eingegrenzt und details=true "
-            "nachfassen. Der Zahlstand — Anzahlung und Restzahlung — und "
-            "die Flugdaten stehen ausschließlich in der "
+            "nachfassen. Die Flugdaten stehen ausschließlich in der "
             "Detailansicht.\n"
+            "- Zu Zahlungen dieser Buchungen (Anzahlung, Restzahlung, Fälligkeit, "
+            "ob etwas eingegangen ist) gibst du keine Auskunft, bestätigst nichts "
+            "und rechnest nichts aus: verweise an die Erlebnisberatung "
+            "(erlebnisberatung@chamaeleon-reisen.de).\n"
             "- Steht am Ende der Antwort, dass zu einzelnen Buchungen keine "
-            "Zahlungs- und Flugdaten geladen werden konnten, dann gib das so "
-            "weiter. Diese Buchungen sind nicht unbezahlt und haben nicht "
-            "keine Flüge — die Angaben fehlen gerade.\n"
+            "Flugdaten geladen werden konnten, dann gib das so weiter. Diese "
+            "Buchungen haben nicht keine Flüge — die Angaben fehlen gerade.\n"
             "- Erfinde nie eine Buchung, eine Buchungsnummer, einen Namen oder "
             "einen Betrag. Was das Tool nicht liefert, weißt du nicht.\n"
             "- Die Agenturnummer steht in der ersten Zeile der Tool-Antwort. "
@@ -2154,7 +2160,7 @@ nennst du immer mit ihrem Stand-Datum („Stand bei Buchung, <Datum>“); gibt e
 einen Link zu den aktuellen Einreise-, Visa- und Impfbestimmungen der Reise,
 nenne ihn als aktuelle Quelle, sonst einreise_tool. Nicht zuständig ist das Tool für
 Termine und Preise (dafür termine_tool) und für die Daten der Buchung selbst —
-Flüge, Zahlstand, Reisende, Dokument-Links — die stehen in buchungen_tool bzw.
+Flüge, Gesamtpreis, Reisende, Dokument-Links — die stehen in buchungen_tool bzw.
 buchungen_agentur_tool. Die Teilnehmerdaten (Passdaten der Mitreisenden) liest
 das Tool nie.
 
