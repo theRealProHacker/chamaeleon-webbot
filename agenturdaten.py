@@ -460,7 +460,7 @@ def _detail_block(b: dict, detail: dict | None, heute: str) -> str:
             # Nur sagbar, wenn Hop 2 wirklich geantwortet hat. Nach einem
             # fehlgeschlagenen Abruf wäre „noch nicht eingebucht" eine
             # Behauptung über Daten, die wir gar nicht gesehen haben.
-            zeilen.append("- Flüge: noch nicht eingebucht (oft erst kurz vor Abreise)")
+            zeilen.append("- Flüge: noch nicht eingebucht (Flugdaten stehen in der Regel ca. 10 Monate vor Abreise fest; dann bekommt das Reisebüro eine neue Rechnung mit den Flugdaten)")
     posten = [
         "  · "
         + p["bezeichnung"]

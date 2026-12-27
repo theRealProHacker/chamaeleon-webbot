@@ -384,7 +384,7 @@ def _detail_block(emb: dict, buchung: dict, heute: str) -> str:
         fluege.sort(key=lambda f: (f.get("rang") or 0, str(f.get("abflug") or "")))
         zeilen.extend(flug_zeile(f) for f in fluege)
     else:
-        zeilen.append("- Flüge: noch nicht eingebucht (oft erst kurz vor Abreise)")
+        zeilen.append("- Flüge: noch nicht eingebucht (Flugdaten stehen in der Regel ca. 10 Monate vor Abreise fest; bei Buchung über ein Reisebüro bekommt das Reisebüro dann eine neue Rechnung mit den Flugdaten)")
     zeilen.extend(unterlagen.dokumente_zeilen(buchung, heute))
     return "\n".join(zeilen)
 
