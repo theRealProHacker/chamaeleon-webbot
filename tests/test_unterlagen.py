@@ -58,6 +58,7 @@ def fake_get(monkeypatch, antwort):
         status, daten = (antwort, b"") if isinstance(antwort, int) else (200, antwort)
         return SimpleNamespace(
             status_code=status,
+            headers={"Content-Type": "text/html"},
             iter_content=lambda groesse: [daten[i : i + groesse] for i in range(0, len(daten), groesse)],
             close=lambda: None,
         )

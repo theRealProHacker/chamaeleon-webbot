@@ -49,9 +49,9 @@ import kundendaten
 # vom Server aus fremde Adressen abzurufen (Entscheidung A2/D3).
 ERLAUBTER_HOST = "unterlagen.chamaeleon-reisen.de"
 TIMEOUT = 8
-# Gemessen 2026-09-27: die größten ULAS haben rund 2 MB. Alles über 20 MB ist
-# ein Datenfehler und darf den einzigen Worker nicht mit pypdf blockieren.
-MAX_BYTES = 20 * 1024 * 1024
+# Gemessen 2026-12-29: ULAS haben bis 12 MB (Bilder); pypdf braucht für 5 wie
+# für 12 MB 0,3 s. Die Grenze schützt nur noch den Speicher des einen Workers.
+MAX_BYTES = 50 * 1024 * 1024
 
 # Unter 200 Zeichen ist ein PDF für uns Bild, Scan oder verschlüsselt — dann
 # lieber ehrlich „nicht lesbar“ als aus Fetzen raten (A3).
@@ -330,6 +330,8 @@ def _laden(link: str) -> bytes | None:
         for stueck in antwort.iter_content(64 * 1024):
             daten += stueck
             if len(daten) > MAX_BYTES:
+                # Grund hier loggen: die Aufrufer loggen nur den Exception-Typ.
+                print(f"[unterlagen] PDF über {MAX_BYTES} Bytes")
                 raise ValueError(f"PDF über {MAX_BYTES} Bytes")
         daten = bytes(daten)
     finally:
@@ -337,6 +339,10 @@ def _laden(link: str) -> bytes | None:
     # Eine Wartungs- oder Fehlerseite mit HTTP 200 ist ein Ausfall, kein
     # „nicht lesbares PDF“ — sonst stünde sie 24 h im Cache.
     if not daten.startswith(b"%PDF-"):
+        print(
+            f"[unterlagen] Antwort ist kein PDF: {len(daten)} Bytes, "
+            f"content-type={antwort.headers.get('Content-Type')!r}"
+        )
         raise ValueError("Antwort ist kein PDF")
     return daten
 
