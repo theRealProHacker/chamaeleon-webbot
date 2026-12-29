@@ -92,8 +92,11 @@ SS_URLS = {
 # ss.php SESSION_AGTNR liefert, ist ungeprüft; sonst "anonym" (fail closed).
 SS_URLS_AGENTUR = {o: u for o, u in SS_URLS.items() if u == SS_URL}
 
-# ss.php mid-chat must not hang the auth call.
-TIMEOUT = 8
+# ss.php wartet, solange die Website in derselben PHP-Session noch Seiten lädt
+# (gemessen 28.12.2026: 5 bis 8,4 s). Mit 8 s brach das oft kurz vor der Antwort
+# ab und der Kunde blieb anonym. Länger warten kostet ihn nichts: das Widget
+# wartet höchstens 5 s auf /kunde/auth, die Bindung entsteht danach trotzdem.
+TIMEOUT = 30
 
 # Hard cap on how much of an auth body we will read. See read_capped_body.
 AUTH_BODY_MAX_BYTES = 8 * 1024
@@ -272,9 +275,9 @@ def verify_session(
             # http hop, and let that target feed extract_id.
             allow_redirects=False,
         )
-    except Exception as e:
-        # The URL is one of our own constants; the token and body never are logged.
-        print(f"[{kind['label']}] {ss_url} request failed: {type(e).__name__}")
+    except Exception:
+        # Kein Log: das Widget prüft bei jedem Seitenaufruf, eine langsame
+        # Website schrieb hier sonst eine Zeile pro Aufruf (28.12.2026).
         return None
     if resp.status_code != 200:
         # 406 = Website-Firewall blockt Bot-UAs ("Mozilla/5.0", leer): kein Log.
@@ -379,8 +382,6 @@ def authenticate(
     finally:
         committed = commit_auth(kind, session_id, identity, generation)
 
-    if not committed:
-        print(f"[{kind['label']}] superseded by a newer auth for the same session")
     return bool(identity) and committed, session_id
 
 
