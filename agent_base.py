@@ -1529,19 +1529,10 @@ def format_system_prompt(
     # und darf hier nie auftauchen.
     kunden_modus_block = ""
     if is_kunde:
-        # Trip-specific MeinChamäleon links carry the booking number, so the
-        # model only ever receives ready-to-use links and never holds a
-        # placeholder. Welche Buchung gemeint ist, steht schon fest, wenn wir
-        # hier ankommen (aufgelöst in agent.py: Nummer aus der geöffneten Seite,
-        # sonst die nächste offene Reise des Kunden). Ohne Nummer bleiben die
-        # vier Reise-Links weg — wie bisher.
         trip_links_block = _trip_links_block(reise_vorgang, reise_label, reise_dokumente)
-        # Auf der Startseite las Gemini „Fragen beziehen sich auf diese Seite“
-        # als Katalogfrage: „Wie viel Gepäck darf ich mitnehmen?“ ging 3 von 4
-        # Mal an die Koffer-FAQ statt an die Unterlagen (auf der Reiseseite
-        # 4 von 4), „Reiseverlauf“ bekam „für welche Reise?“ (03.10.2026).
+
         offene_reise_regel = (
-            f"- Der Kunde hat eine offene Reise ({reise_label or 'die gerade geöffnete'}). "
+            f"- Der Kunde hat eine offene Reise: ({reise_label or 'die gerade geöffnete'}). "
             "Fragen ohne erkennbaren Bezug auf eine andere Reise — Gepäck, "
             "Flug, Reiseverlauf, Unterkünfte, Packliste, Einreise, Abholung — "
             "meinen diese Reise, auf jeder Seite, auch auf der Startseite: "
